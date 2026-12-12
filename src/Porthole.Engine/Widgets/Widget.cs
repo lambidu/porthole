@@ -91,6 +91,9 @@ public sealed partial class Widget {
 	public RenderFragment Render(Scope scope, WidgetContext? context = null) {
 		ArgumentNullException.ThrowIfNull(scope);
 
+		if (context is not null) {
+			scope = Widget.With(scope, "open", context.Open);
+		}
 		return Widget.Fragment(this.content, scope, context);
 	}
 
@@ -342,6 +345,8 @@ public sealed partial class Widget {
 				parameters[name] = Widget.Fragment(nodes, scope, context);
 			}
 			if (confirming is not null) {
+				// A class the theme can style, so the waiting button looks as dangerous as it is.
+				parameters["Class"] = $"{parameters.GetValueOrDefault("Class")} is-confirming".TrimStart();
 				parameters["ChildContent"] = (RenderFragment)((confirm) => {
 					confirm.AddContent(0, $"Tap again to {confirming}");
 				});

@@ -169,6 +169,15 @@ public sealed class ExpressionTests {
 	}
 
 	/// <summary>
+	/// <c>concat</c> joins values as text, as a widget names a row's menu apart from the row itself.
+	/// </summary>
+	[Fact]
+	public void Evaluate_Concat() {
+		Assert.Equal("menu storefront 2", Expression.Parse("concat('menu ', 'storefront', ' ', 2)").Evaluate(new Scope()));
+		Assert.Equal("menu ", Expression.Parse("concat('menu ', missing)").Evaluate(new Scope()));
+	}
+
+	/// <summary>
 	/// <c>count</c> tells how many rows have a value, as a project tells how many of its containers run.
 	/// </summary>
 	[Fact]

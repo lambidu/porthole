@@ -49,6 +49,19 @@ public sealed class WidgetContext {
 	}
 
 	/// <summary>
+	/// Every open key, as the data context's <c>open</c> reads it: <c>open[key]</c> is true.
+	/// </summary>
+	public IReadOnlyDictionary<String, Object?> Open {
+		get {
+			return this.open.ToDictionary((key) => {
+				return key;
+			}, (key) => {
+				return (Object?)true;
+			});
+		}
+	}
+
+	/// <summary>
 	/// Opens a closed group or closes an open one.
 	/// </summary>
 	/// <param name="key">

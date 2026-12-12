@@ -211,6 +211,24 @@ public sealed class WidgetTests {
 	}
 
 	/// <summary>
+	/// What the placement has opened is in the data context as <c>open</c>, so a row can show its own menu.
+	/// </summary>
+	[Fact]
+	public async Task Render_OpenKeys_AreInDataContext() {
+		var context = new WidgetContext(new Object());
+		context.Toggle("menu b2");
+
+		var html = await WidgetTests.RenderTable("""
+			<Widget name="w" accepts="Table">
+				<p:Each in="rows" as="row"><p:If test="open[concat('menu ', row.id)]"><BuiText>[menu {row.name}]</BuiText></p:If></p:Each>
+			</Widget>
+			""", context);
+
+		Assert.Contains("[menu shop]", html);
+		Assert.DoesNotContain("[menu blog]", html);
+	}
+
+	/// <summary>
 	/// The button of a destructive action waiting for its second tap says so, in place of its own content.
 	/// </summary>
 	[Fact]
@@ -226,6 +244,7 @@ public sealed class WidgetTests {
 			""", context);
 
 		Assert.Contains("Tap again to stop", html);
+		Assert.Matches("class=\"[^\"]*is-confirming[^\"]*\">\\s*Tap again to stop", html);
 		Assert.Contains("Stop shop", html);
 		Assert.DoesNotContain("Stop blog", html);
 	}

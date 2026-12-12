@@ -66,6 +66,14 @@ internal static class Functions {
 					var text = arguments[0](scope);
 					return text is null ? null : Values.Text(text, null).Trim(Values.Text(arguments[1](scope), null).ToCharArray());
 				};
+			case "concat":
+				Functions.Count(name, arguments, 1, Int32.MaxValue, position);
+				return (scope) => {
+					return String.Concat(arguments.Select((argument) => {
+						var value = argument(scope);
+						return value is null ? String.Empty : Values.Text(value, null);
+					}));
+				};
 			case "count":
 				Functions.Count(name, arguments, 1, 3, position);
 				if (arguments.Count == 2) {

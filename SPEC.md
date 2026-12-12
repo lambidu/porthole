@@ -199,6 +199,7 @@ is safe to evaluate over data fetched from anywhere.
   - `a ?? b`, a fallback when a value is missing.
   - `trim(text, chars)`, to drop characters from both ends, such as the `/` Docker puts before
     a container's name.
+  - `concat(a, b, …)`, values joined as text.
   - `count(list)`, how many rows there are, and `count(list, field, value)`, how many have that
     value, such as running containers.
 - **Some functions may later be restricted** to some places, for example kept out of
@@ -285,7 +286,9 @@ defines.
   - `open(widget)` shows another widget as a panel over the grid. The panel is bound to the same
     output, and the tapped row is in its data context as `selected`.
   - `close` closes the panel. A panel also closes on its own after a timeout set in the layout.
-  - `toggle(group.key)` opens or closes a group.
+  - `toggle(key)` opens or closes something, such as a group (`toggle(group.key)`) or a row's
+    menu (`toggle(concat('menu ', row.id))`). What is open is in the data context as `open`,
+    so `open[key]` is true for it.
   - A widget may set `OnClick` to a display action itself, since it changes nothing on the PC.
   - `next` and `previous` move between pages, once layouts have pages.
   - This state lives in the circuit, so a reconnect starts again from the plain grid.
