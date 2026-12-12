@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.Net;
+using Porthole.Engine.Providers;
 
 namespace Porthole.Tests.Integration;
 
@@ -32,19 +32,23 @@ public sealed class DefinitionsTests : IDisposable {
 	}
 
 	/// <summary>
-	/// A provider's page runs it and shows each output's value beside the text it was read from.
+	/// A provider's page shows each output's value beside the text it was read from. The test holds its own
+	/// subscription until the first value is in, since a plain request ends before a fresh runner's first read does.
 	/// </summary>
 	[Fact]
 	public async Task Provider_ShowsValueAndRawData() {
 		this.WriteDefinitions();
 
 		await using (var server = await this.Start()) {
-			using (var client = new HttpClient()) {
-				var body = String.Empty;
-				var clock = Stopwatch.StartNew();
-				while (!body.Contains("answer=42", StringComparison.Ordinal) && clock.Elapsed < TimeSpan.FromSeconds(10)) {
-					body = WebUtility.HtmlDecode(await client.GetStringAsync(new Uri(server.AdminUrl, "definitions/providers/answer")));
+			var fresh = new TaskCompletionSource();
+			using (server.Host.Subscribe("answer", "value", (state) => {
+				if (state.Freshness == Freshness.Fresh) {
+					fresh.TrySetResult();
 				}
+			}))
+			using (var client = new HttpClient()) {
+				await fresh.Task.WaitAsync(TimeSpan.FromSeconds(10));
+				var body = WebUtility.HtmlDecode(await client.GetStringAsync(new Uri(server.AdminUrl, "definitions/providers/answer")));
 
 				Assert.Contains("answer=42", body);
 				Assert.Contains("Fresh", body);
