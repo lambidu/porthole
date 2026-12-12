@@ -1,0 +1,11 @@
+<Provider name="cpu">
+  <Output name="total" shape="Metric" unit="%" max="100" />
+
+  <Implementation os="linux" type="file" interval="2s">
+    <File path="/proc/stat" />
+    <Fill output="total">
+      <Regex pattern="^cpu\s+(?&lt;user&gt;\d+)\s+(?&lt;nice&gt;\d+)\s+(?&lt;system&gt;\d+)\s+(?&lt;idle&gt;\d+)" />
+      <Value>100 * (1 - rate(idle) / rate(user + nice + system + idle))</Value>
+    </Fill>
+  </Implementation>
+</Provider>
