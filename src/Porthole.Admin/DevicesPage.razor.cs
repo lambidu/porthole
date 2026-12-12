@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Porthole.Display;
 using Porthole.Engine.Definitions;
 using Porthole.Engine.Devices;
@@ -185,6 +186,12 @@ public sealed partial class DevicesPage : ComponentBase, IDisposable {
 		this.editing = serial;
 		this.name = device?.Name ?? String.Empty;
 		this.layout = device?.Layout ?? String.Empty;
+	}
+
+	private void OnRowKey(KeyboardEventArgs args, String serial) {
+		if (args.Key is "Enter" or " ") {
+			this.Edit(serial);
+		}
 	}
 
 	private void Save() {

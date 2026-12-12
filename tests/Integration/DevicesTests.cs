@@ -10,7 +10,7 @@ public sealed class DevicesTests : IDisposable {
 
 	/// <summary>
 	/// The devices named in <c>devices.xml</c> are listed with their serial and layout, under a button to connect
-	/// another.
+	/// another. A click anywhere on a row opens its device, and the row's menu offers the same first.
 	/// </summary>
 	[Fact]
 	public async Task Devices_ListsTheNamedOnes() {
@@ -29,6 +29,9 @@ public sealed class DevicesTests : IDisposable {
 				Assert.Contains("R58M12ABCDE", body);
 				Assert.Contains("night", body);
 				Assert.Contains("Connect device", body);
+				Assert.Contains("""<div role="row" class="aw-table-row aw-table-clickable" tabindex="0">""", body);
+				Assert.Contains("bi-three-dots-vertical", body);
+				Assert.Contains("Edit device", body);
 			}
 		}
 	}

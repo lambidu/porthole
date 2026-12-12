@@ -64,9 +64,11 @@
 						</div>
 					</div>
 					<div role="rowgroup" class="aw-table-body">
-						@foreach (var row in this.Rows)
+						@for (var index = 0; index < this.Rows.Count; index++)
 						{
-							<div role="row" class="aw-table-row">
+							var row = this.Rows[index];
+							var menu = $"device-menu-{index}";
+							<div role="row" class="aw-table-row aw-table-clickable" tabindex="0" @onclick="() => this.Edit(row.Serial)" @onkeydown="(args) => this.OnRowKey(args, row.Serial)">
 								<div role="cell" class="aw-table-cell">
 									<span class="d-block fw-medium text-truncate">@(row.Name ?? "Not named yet")</span>
 									<span class="d-block small text-body-secondary text-truncate">@row.Serial</span>
@@ -90,8 +92,11 @@
 									}
 								</div>
 								<div role="cell" class="aw-table-cell">@(row.Name is null ? "" : row.Layout ?? "The active layout")</div>
-								<div role="cell" class="aw-table-cell aw-table-actions">
-									<button type="button" class="btn btn-ghost" aria-label="@(row.Name is null ? "Name" : "Edit") @(row.Name ?? row.Serial)" @onclick="() => this.Edit(row.Serial)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+								<div role="cell" class="aw-table-cell aw-table-actions" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+									<button type="button" class="btn btn-ghost" popovertarget="@menu" style="anchor-name: --@menu" aria-label="@($"Actions for {row.Name ?? row.Serial}")"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
+									<div id="@menu" popover class="dropdown-menu admin-row-menu" style="position-anchor: --@menu">
+										<button type="button" class="dropdown-item" popovertarget="@menu" popovertargetaction="hide" @onclick="() => this.Edit(row.Serial)">@(row.Name is null ? "Name device" : "Edit device")</button>
+									</div>
 								</div>
 							</div>
 						}

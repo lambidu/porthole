@@ -208,6 +208,25 @@ $card-box-shadow: 0 3px 4px rgba(0, 0, 0, 0.03);
 	background-color: var(--bs-tertiary-bg);
 }
 
+// A row's menu is a native popover, which closes itself on a click outside or Escape, tied to its button by an anchor.
+.admin-row-menu {
+	inset: auto;
+	margin: 0.25rem 0 0;
+	position-area: bottom span-left;
+
+	&:popover-open {
+		display: block;
+	}
+}
+
+.aw-table-clickable {
+	cursor: pointer;
+
+	&:focus-visible {
+		background-color: var(--bs-tertiary-bg);
+	}
+}
+
 .aw-table-cell {
 	min-width: 0;
 	padding: 0.8571rem 0.5714rem;
