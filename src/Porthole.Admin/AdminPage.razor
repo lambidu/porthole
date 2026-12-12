@@ -1,0 +1,70 @@
+@page "/"
+@namespace Porthole.Admin
+@layout AdminLayout
+@using Blazorify.Bootstrap
+@using Porthole.Engine.Layouts
+
+<PageTitle>Layout · Porthole</PageTitle>
+
+<main data-ui="admin" class="container-fluid aw-page-shell">
+	<div class="aw-page-shell-toolbar">
+		<div class="aw-page-shell-title">
+			<h1>
+				Layout
+				<span class="d-inline-block ms-2 p-1 align-middle rounded-circle bg-warning @(this.Unsaved ? "" : "invisible")" role="img" aria-label="Unsaved changes"></span>
+			</h1>
+			<p class="aw-page-shell-crumb">@this.Status</p>
+		</div>
+		@if (this.Layout is not null)
+		{
+			<div class="aw-page-shell-actions">
+				<BuiButton Variant="Variant.Secondary" Disabled="!this.Unsaved" OnClick="this.Discard">Discard changes</BuiButton>
+				<BuiButton Variant="Variant.Primary" Disabled="!this.Unsaved" OnClick="this.Save">Save layout</BuiButton>
+			</div>
+		}
+	</div>
+	@if (this.Layout is Layout shown)
+	{
+		<div class="admin-editor">
+			<div class="card aw-content-slot admin-device">
+				<iframe class="admin-preview" src="preview" title="@shown.Name as the device shows it"></iframe>
+			</div>
+			<BuiCard Class="admin-gallery">
+				<BuiCardBody>
+					@if (this.Dropped is LayoutDraft.DroppedWidget dropped)
+					{
+						<h2 class="admin-gallery-title">Show which output?</h2>
+						<p class="small text-body-secondary">The @dropped.Widget widget shows any of these.</p>
+						<div class="list-group list-group-flush">
+							@foreach (var (provider, output) in this.Outputs)
+							{
+								<button type="button" class="list-group-item list-group-item-action" @onclick="() => this.Bind(provider, output.Name)">
+									@provider.@output.Name
+									@if (output.Unit.Length > 0)
+									{
+										<span class="small text-body-secondary ms-1">@output.Unit</span>
+									}
+								</button>
+							}
+						</div>
+						<BuiButton Variant="Variant.Secondary" Class="mt-3" OnClick="this.CancelDrop">Cancel</BuiButton>
+					}
+					else
+					{
+						<h2 class="admin-gallery-title">Widgets</h2>
+						<p class="small text-body-secondary">Drag one onto free cells.</p>
+						<ul class="list-group list-group-flush">
+							@foreach (var widget in this.Widgets)
+							{
+								<li class="list-group-item admin-gallery-item" draggable="true" data-widget="@widget.Name">
+									@widget.Name
+									<span class="d-block small text-body-secondary">Shows a @widget.Accepts</span>
+								</li>
+							}
+						</ul>
+					}
+				</BuiCardBody>
+			</BuiCard>
+		</div>
+	}
+</main>

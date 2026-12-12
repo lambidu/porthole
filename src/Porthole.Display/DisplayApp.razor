@@ -1,0 +1,25 @@
+@namespace Porthole.Display
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<base href="@this.BaseHref" />
+	<meta name="porthole-boot" content="@Boot.ID" />
+	<link rel="stylesheet" href="@Assets["_content/Porthole.Display/lib/bootstrap-icons/bootstrap-icons.min.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/Porthole.Display/display.css"]" />
+	<ImportMap />
+	<HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+	<DisplayRoutes @rendermode="InteractiveServer" />
+	<div id="components-reconnect-modal" data-nosnippet></div>
+	<div id="porthole-offline" role="status" hidden><i class="bi bi-wifi-off" aria-hidden="true"></i>Not connected</div>
+	<script src="@Assets["_framework/blazor.web.js"]"></script>
+	<script src="@Assets["_content/Porthole.Display/display.js"]"></script>
+</body>
+
+</html>

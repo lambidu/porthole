@@ -2,7 +2,7 @@
 
 What is built and what is next. The design behind every line is in `SPEC.md`.
 
-- [ ] Porthole (Goals: 0/16, Tasks: 0/66, Done: 0%)
+- [ ] Porthole (Goals: 0/17, Tasks: 0/78, Done: 0%)
   - [ ] The repository is ready to work in
     - [ ] `main` has the first commit: spec, roadmap, editor and git settings
     - [ ] `dev` exists and work branches start from it
@@ -11,8 +11,9 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
     - [ ] It runs in the device's WebView over `adb reverse`, and updates live
     - [ ] The minimum WebView version is written into `SPEC.md`
   - [ ] The PC's CPU, RAM, GPU and temperatures show on the Display
-    - [ ] The solution builds: `Porthole.slnx`, shared build and package settings, a host and test projects
+    - [ ] The solution builds: `src/Porthole.slnx`, shared build and package settings, a host and test projects
     - [ ] The host serves the Display and the Admin on their configured addresses, each checking `Host` and `Origin`
+    - [ ] The Display and the Admin can share one host and port under different paths
     - [ ] The definition store loads, validates and watches definition files, and keeps the last good version of each
     - [ ] Expressions evaluate paths, operators and the first functions, and reach nothing else
     - [ ] The provider host runs `file` and `command` implementations on their interval, picked by OS and required tools
@@ -24,9 +25,11 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
     - [ ] A default theme is compiled at startup and served as CSS
     - [ ] A hand-written layout shows the system widgets, checked in Playwright
   - [ ] Layouts are edited in the Admin
+    - [ ] The Admin has a page each for the layout, devices, definitions and approvals, reached from a sidebar
     - [ ] The active layout is chosen in the Admin and the Display follows it live
     - [ ] Placements are added, removed, dragged and resized one cell at a time
     - [ ] Each param is edited with an editor for its type
+    - [ ] The layout's theme is picked in the Admin, and every Display follows it live
     - [ ] Saving writes the layout file and the Display updates within one refresh interval
     - [ ] A file changed on disk while the Admin has unsaved edits is shown, not merged
     - [ ] Every definition shows its raw data, extracted data or error
@@ -40,6 +43,10 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
     - [ ] Actions run from a placement's action param, with arguments resolved on the server
     - [ ] Destructive actions wait for a second tap within about 3 s, unless the placement turns that off
     - [ ] The Docker provider lists containers and starts, stops and restarts them
+    - [ ] Standalone containers sit at the top of the list
+    - [ ] A project is pinned from its menu, and pinned projects follow Standalone
+    - [ ] Docker's total CPU and memory show above the container list
+    - [ ] Each container row shows its CPU and memory as a faint chart behind it
   - [ ] Porthole runs on its own
     - [ ] A systemd user service starts the server, with its tool path from the settings
     - [ ] Every device that connects gets its `adb reverse`, with no udev rule
@@ -80,8 +87,14 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
   - [ ] The device plays media and acts as a monitor
     - [ ] Decided: whether media is a widget or a separate mode
     - [ ] A video, podcast or live stream plays on the device, proxied by the PC
+    - [ ] Stream outputs carry an HLS or MJPEG address, and a widget plays them
     - [ ] Decided: how the device works as an extra monitor over adb
     - [ ] The device works as an extra monitor
+  - [ ] Devices other than Android show the Display
+    - [ ] Decided: how a device on the local network is paired, now that the Display listens beyond 127.0.0.1
+    - [ ] A device on the local network is paired with a code and shown the Display over Wi-Fi
+    - [ ] Proven: which of MJPEG, polled frames and HLS an iOS 5 browser plays, and that it can post taps
+    - [ ] A device whose browser cannot run the Display is shown a mirror of it, drawn by headless Chromium on the PC, and its taps are replayed there
   - [ ] Setup needs nothing beyond Porthole
     - [ ] adb is shipped or downloaded on first run, where its licence allows
     - [ ] Decided: whether authentication is ever needed, and for what

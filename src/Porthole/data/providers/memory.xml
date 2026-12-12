@@ -1,0 +1,12 @@
+<Provider name="memory">
+  <Output name="used" shape="Metric" unit="GiB" />
+
+  <Implementation os="linux" type="file" interval="2s">
+    <File path="/proc/meminfo" />
+    <Fill output="used">
+      <Regex pattern="^MemTotal:\s+(?&lt;total&gt;\d+)[\s\S]*^MemAvailable:\s+(?&lt;available&gt;\d+)" />
+      <Value>(total - available) / 1048576</Value>
+      <Max>total / 1048576</Max>
+    </Fill>
+  </Implementation>
+</Provider>

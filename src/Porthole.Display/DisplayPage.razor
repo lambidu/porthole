@@ -1,0 +1,26 @@
+@page "/"
+@namespace Porthole.Display
+@using Porthole.Engine.Layouts
+@using Porthole.Engine.Themes
+
+<PageTitle>Porthole</PageTitle>
+
+<main data-ui="display">
+	@if (this.Layout is Layout shown)
+	{
+		@if (this.Theme is Theme theme)
+		{
+			<link rel="stylesheet" href="themes/@(this.ThemeName).css?v=@theme.Version" />
+		}
+		<div class="layout" style="grid-template-columns: repeat(@shown.Columns, 1fr); grid-template-rows: repeat(@shown.Rows, 1fr)">
+			@foreach (var placement in shown.Placements)
+			{
+				<PlacementView @key="placement" Placement="placement" Refresh="shown.Refresh" />
+			}
+		</div>
+	}
+	else
+	{
+		<p class="layout-missing">There is no layout named '@this.options.Layout'.</p>
+	}
+</main>

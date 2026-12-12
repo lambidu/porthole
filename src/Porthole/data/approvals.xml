@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Approvals>
+	<Approval file="providers/docker.xml" hash="8c94fba95cfbddb032787d11d0596874b3ae1528f28d19307ba11e413059a5c0" />
+	<Approval file="providers/gpu.xml" hash="34edec7cd24b0acb19b7584853e3290934054e3e06e628338d015fe370635eca" />
+</Approvals>

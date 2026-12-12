@@ -1,0 +1,22 @@
+@namespace Porthole.Admin
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<base href="@this.BaseHref" />
+	<link rel="stylesheet" href="@Assets["_content/Porthole.Display/lib/bootstrap-icons/bootstrap-icons.min.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/Porthole.Display/display.css"]" />
+	<link rel="stylesheet" href="@Assets["_content/Porthole.Admin/admin.css"]" />
+	<ImportMap />
+	<HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+	<AdminRoutes @rendermode="InteractiveServer" />
+	<script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

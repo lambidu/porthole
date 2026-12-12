@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- The SDK only adds Blazor's own scripts to a project that has .razor files, and every component lives in Porthole.Display and Porthole.Admin. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="data\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="porthole.service" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Porthole.Admin\Porthole.Admin.csproj" />
+    <ProjectReference Include="..\Porthole.Display\Porthole.Display.csproj" />
+    <ProjectReference Include="..\Porthole.Engine\Porthole.Engine.csproj" />
+  </ItemGroup>
+
+</Project>

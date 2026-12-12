@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="Porthole/Porthole.csproj" />
+    <Project Path="Porthole.Admin/Porthole.Admin.csproj" />
+    <Project Path="Porthole.Display/Porthole.Display.csproj" />
+    <Project Path="Porthole.Engine/Porthole.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="../tests/Integration/Porthole.Tests.Integration.csproj" />
+    <Project Path="../tests/Unit/Porthole.Tests.Unit.csproj" />
+  </Folder>
+</Solution>

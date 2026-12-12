@@ -1,0 +1,30 @@
+<Layout name="main" columns="24" rows="18">
+  <Placement widget="metric" output="cpu.total" x="0" y="0" w="6" h="3">
+    <Setting name="title">CPU</Setting>
+  </Placement>
+  <Placement widget="metric" output="memory.used" x="0" y="3" w="6" h="3">
+    <Setting name="title">Memory</Setting>
+    <Setting name="digits">1</Setting>
+  </Placement>
+  <Placement widget="metric" output="load.one" x="0" y="6" w="6" h="3">
+    <Setting name="title">Load</Setting>
+    <Setting name="digits">2</Setting>
+  </Placement>
+  <Placement widget="metric" output="gpu.load" x="0" y="9" w="6" h="3">
+    <Setting name="title">GPU</Setting>
+  </Placement>
+  <Placement widget="metric" output="gpu.vram" x="0" y="12" w="6" h="3">
+    <Setting name="title">VRAM</Setting>
+  </Placement>
+  <Placement widget="metric" output="gpu.temp" x="0" y="15" w="6" h="3">
+    <Setting name="title">GPU temperature</Setting>
+  </Placement>
+  <Placement widget="container-groups" output="docker.containers" x="6" y="0" w="18" h="18">
+    <Setting name="start">docker.start(container: row.id)</Setting>
+    <Setting name="stop">docker.stop(container: row.id)</Setting>
+    <Setting name="restart">docker.restart(container: row.id)</Setting>
+    <Setting name="startGroup">docker.start-project(project: group.key)</Setting>
+    <Setting name="stopGroup">docker.stop-project(project: group.key)</Setting>
+    <Setting name="restartGroup">docker.restart-project(project: group.key)</Setting>
+  </Placement>
+</Layout>

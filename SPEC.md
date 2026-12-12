@@ -12,8 +12,8 @@ This file covers what we build, what we leave out, and in what order. Anything m
 - **The device:** any Android device (API 23 or later) connected to the PC by USB with adb
   enabled. adb over USB is the only transport.
   - Assume the device is old and weak. Its WebView must run Blazor Server's script (a WebSocket
-    and modern JavaScript). Step 0 of the first version establishes the minimum WebView
-    version.
+    and modern JavaScript). Android System WebView 95 is proven to keep a live circuit, ticks and
+    taps both ways; older versions are untested.
   - Assume it is offline: no Wi-Fi, and nothing reachable but the one forwarded port. Its
     own clock is not trusted.
   - Assume it is always on USB power, which may not fully keep up with the screen.
@@ -79,7 +79,8 @@ The code, the definition files and the UI use these names, and only these.
 | Provider host | the part of the server that runs every provider |
 | Runner | the provider host's worker for one provider: it fetches, extracts and stores |
 | Kit | the compiled component library widgets are built from (Blazorify.Bootstrap, Charts) |
-| Engine element | a `p:` element in a widget that is not a kit component: `Each`, `If`, `Param` |
+| Engine element | a `p:` element in a widget that is not a kit component: `Each`, `Group`, `If`, `Param` |
+| Group | rows of a Table that share a value, such as containers of one compose project, shown together and opened or closed on the Display |
 | Widget | a definition: a tree of kit components and engine elements bound to one shape |
 | Param | a setting a widget or provider declares, with a type and a default |
 | Placement | a widget placed on a layout, with its cells, its output and its settings |
@@ -92,6 +93,8 @@ The code, the definition files and the UI use these names, and only these.
 | Approval | the owner's consent to a definition that runs commands or write actions, tied to its content |
 | Display | the page the device shows: one layout, full screen; port 5090 by default |
 | Admin | the page on the PC where layouts are edited and definitions are tried out; port 5091 by default |
+| Draft | the moves and resizes made in the Admin and not yet saved to the layout's file |
+| View state | what was changed on a placement from the Display and is kept on the PC, such as its pins |
 | Device | an Android device that shows the Display over adb, known by its serial, named in the Admin, with a layout of its own |
 
 ### Storage
@@ -114,6 +117,9 @@ The code, the definition files and the UI use these names, and only these.
   until it is needed.
 - **Approvals are kept in `approvals.xml`** in the data folder: each one names a file and its
   content hash.
+- **View state is kept in `state/`** in the data folder, one JSON file per placement, named
+  after its output and widget (`docker.containers.container-groups.json`). It is not a
+  definition: it is not watched, and nobody edits it by hand.
 - **The data folder** is next to the executable by default, and configurable.
 
 ### Data shapes
@@ -196,6 +202,11 @@ is safe to evaluate over data fetched from anywhere.
   - `round(x, digits)`, `min`, `max`, `clamp(x, lo, hi)`, `percent(part, whole)`.
   - `bytes(n)` (`1.2 GiB`), `duration(s)` (`3h 12m`), `ago(time)` (`5 min ago`).
   - `a ?? b`, a fallback when a value is missing.
+  - `trim(text, chars)`, to drop characters from both ends, such as the `/` Docker puts before
+    a container's name.
+  - `concat(a, b, …)`, values joined as text.
+  - `count(list)`, how many rows there are, and `count(list, field, value)`, how many have that
+    value, such as running containers.
 - **Some functions may later be restricted** to some places, for example kept out of
   definitions that come from a pack.
 - **Formatting** follows a colon: `{value:0.0}`, `{now:HH:mm}`. It uses the invariant culture
@@ -209,7 +220,12 @@ is safe to evaluate over data fetched from anywhere.
   registry reflects over the kit assemblies and collects the components and parameters
   widgets may use (see Security for what is excluded).
 - **A few engine elements sit beside the kit,** for what markup alone cannot do: `p:Each`
-  repeats its children for every item or row, `p:If` shows its children when a condition holds,
+  repeats its children for every item or row, `p:Group` repeats its children for every group
+  of rows that share a value (`<p:Group in="rows" by="row.project" as="group">`, with
+  `group.key`, `group.rows`, `group.count` and `group.open`; an optional `sort` expression orders
+  the groups, by key among equals), `p:If` shows its children when a
+  condition holds, `p:Confirm` inside an element bound to a destructive action is what that
+  element says while it waits for the second tap,
   and `p:Param` declares a setting of the widget with its type (`text`, `number`, `bool`,
   `choice`, `color` or `action`) and its default. The Admin edits each param with an editor for
   its type.
@@ -264,9 +280,9 @@ defines.
   to, with arguments taken from the data context: `docker.restart(container: row.id)`. The
   Admin offers only that provider's actions.
 - **A destructive action is confirmed with a second tap.** The contract marks it
-  (`destructive="true"`). The first tap turns the element into "Tap again to stop" for about
-  3 s, and only a second tap in that time runs the action. A placement setting can turn the
-  confirmation off.
+  (`destructive="true"`). The first tap turns the element into its `p:Confirm`, or else
+  "Tap again to stop", for about 3 s, and only a second tap in that time runs the action. A
+  placement setting can turn the confirmation off.
 - **Nothing is sent from the device but the click.** In Blazor Server the event handler runs on
   the server, which already knows the action bound to that element and resolves its arguments
   from its own data. The server runs only actions declared in provider definitions.
@@ -277,8 +293,16 @@ defines.
   - `open(widget)` shows another widget as a panel over the grid. The panel is bound to the same
     output, and the tapped row is in its data context as `selected`.
   - `close` closes the panel. A panel also closes on its own after a timeout set in the layout.
+  - `toggle(key)` opens or closes something, such as a group (`toggle(group.key)`) or a row's
+    menu (`toggle(concat('menu ', row.id))`). What is open is in the data context as `open`,
+    so `open[key]` is true for it.
+  - `pin(key)` pins or unpins something, such as a group (`pin(group.key)`). Pins are in the data
+    context as `pinned`, so `pinned[key]` is true for a pinned key. Unlike the rest, pins are
+    view state: kept on the PC and shared by every Display showing that placement.
+  - A widget may set `OnClick` to a display action itself, since it changes nothing on the PC.
   - `next` and `previous` move between pages, once layouts have pages.
-  - This state lives in the circuit, so a reconnect starts again from the plain grid.
+  - Apart from pins, this state lives in the circuit, so a reconnect starts again from the plain
+    grid.
 - **Timers belong to display actions only.** A widget may run a display action on a timer, such
   as cycling through items or rotating pages, at intervals of 1 s or more. Refreshing data is
   the provider's `interval`, not a widget timer, so every widget shares one fetch. Write
@@ -303,6 +327,9 @@ defines.
 - **A theme is a `.scss` file:** Bootstrap variables, plus any overrides.
 - **Blazorify.Sass compiles it** and the server serves it as CSS. The device only receives CSS.
   In the first version a theme is compiled at startup; live reload comes later.
+- **A layout's theme is picked in the Admin** from the themes in `themes/`. It is saved in the
+  layout's `theme` attribute, and every Display showing the layout switches to it live.
+- **The Admin is drawn with a theme of its own,** `admin`, which the picker does not offer.
 
 ### Security
 
@@ -352,8 +379,14 @@ what can reach what.
 
 ### Admin UI
 
+- **It has a page each** for the layout, devices, definitions and approvals, reached from a
+  sidebar.
 - **It edits layouts:** it places, moves and resizes widgets, binds each to an output, fills in
   its settings, and previews the result as the Display will show it.
+- **A gallery beside the layout lists the installed widgets.** A widget is dragged from it onto
+  free cells and then bound to an output; only outputs whose shape the widget accepts are
+  offered.
+- **The layout's theme is picked on the same page.**
 - **It shows every loaded definition** with its latest raw data, its extracted data or its
   error, so a new definition can be tried out live.
 - **It lists devices.** Every device adb sees is listed with its serial and model. The owner
@@ -548,16 +581,20 @@ average since boot, so the second one is used.
 </Provider>
 ```
 
-**A provider with actions.** Docker containers as a Table, with start, stop and restart. On
-Windows, Docker listens on a named pipe instead of a socket:
+**A provider with actions.** Docker containers as a Table, with start, stop and restart for a
+container and for a whole compose project. A column's `value` reworks what its path found,
+read as `it`. On Windows, Docker listens on a named pipe instead of a socket:
 
 ```xml
 <Provider name="docker">
-  <Output name="containers" shape="Table" columns="id,name,state,status" />
+  <Output name="containers" shape="Table" columns="id,name,project,state,status" />
   <Actions>
     <Action name="start" params="container" />
     <Action name="stop" params="container" destructive="true" />
     <Action name="restart" params="container" destructive="true" />
+    <Action name="start-project" params="project" />
+    <Action name="stop-project" params="project" destructive="true" />
+    <Action name="restart-project" params="project" destructive="true" />
   </Actions>
 
   <Implementation os="linux,macos" type="http" interval="5s">
@@ -566,7 +603,8 @@ Windows, Docker listens on a named pipe instead of a socket:
       <Get path="/containers/json?all=true" format="json" />
       <Rows path="$[*]">
         <Column name="id" path="$.Id" />
-        <Column name="name" path="$.Names[0]" />
+        <Column name="name" path="$.Names[0]" value="trim(it, '/')" />
+        <Column name="project" path="$.Labels['com.docker.compose.project']" />
         <Column name="state" path="$.State" />
         <Column name="status" path="$.Status" />
       </Rows>
@@ -574,6 +612,10 @@ Windows, Docker listens on a named pipe instead of a socket:
     <Run action="start" method="POST" path="/containers/{container}/start" />
     <Run action="stop" method="POST" path="/containers/{container}/stop" />
     <Run action="restart" method="POST" path="/containers/{container}/restart" />
+    <Run action="stop-project" program="docker">
+      <Arg>compose</Arg><Arg>-p</Arg><Arg>{project}</Arg><Arg>stop</Arg>
+    </Run>
+    …start-project and restart-project alike…
   </Implementation>
 
   <Implementation os="windows" type="http" interval="5s">
@@ -666,8 +708,15 @@ $font-size-base: 1.1rem;
      settings.
    - The layout file is saved and applied to the Display live.
    - Approving definitions that run commands or write actions.
-3. **The Docker provider and its widgets.** What they show and which actions they offer is
-   discussed before it is built. This step adds the `http` type, the Table shape and actions.
+3. **The Docker provider and its widgets.** This step adds the `http` type, the Table shape,
+   `p:Group` and actions. In the spirit of Docker Desktop and Portainer, kept minimal:
+   - Containers are grouped by compose project; containers without one are grouped as one.
+     Each group shows its name and how many of its containers run, such as `15 / 17`.
+   - Tapping a group opens it, listing each container with its state and status
+     (`Up 7 hours`).
+   - Each container can be started, stopped and restarted, and so can a whole project, through
+     `docker compose -p <project>`. Stop and restart are destructive.
+   - Per-container CPU and memory, and logs, come later.
 4. **Running on the PC.**
    - The server is started as a service: a systemd user service on Linux first; a Windows
      service and launchd agent later. The service's tool path is set in the settings.
@@ -701,8 +750,16 @@ $font-size-base: 1.1rem;
   an app may do to other windows; **open** how.
 - **Media:** playing a video, podcast or live stream on the device. The PC has to proxy it,
   because the device is offline. **open** whether this is a widget or a separate mode.
-- **The device as a third monitor,** over adb. This is a separate mode, not a widget; one route
-  is a headless virtual monitor with a VNC or RDP viewer on the device. **open**.
+- **The device as an extra monitor,** over adb. This is a separate mode, not a widget. One route
+  is a virtual monitor registered with the PC's display server, streamed to a viewer on the
+  device. **open**.
+- **Stream outputs:** an output that carries an HLS or MJPEG address, and a widget that plays it.
+- **Devices on the local network,** such as tablets that adb cannot reach. The Display then
+  listens beyond 127.0.0.1, so each device is paired with a code first. **open** how.
+- **A mirrored Display for old browsers** that cannot run Blazor Server, such as iOS 5's.
+  Headless Chromium on the PC opens the device's layout at its screen size and sends it frames
+  when they change; taps come back as positions and are replayed there. Which streaming
+  methods such browsers play is to be proven on a device first.
 - **CVE alerts** for what actually runs on the PC.
 - **Brightness on a schedule,** because the backlight is the main power draw.
 - **Several pages** that rotate, or are swiped between, on the device.

@@ -1,0 +1,37 @@
+<Provider name="docker">
+  <Output name="containers" shape="Table" columns="id,name,project,state,status" />
+  <Actions>
+    <Action name="start" params="container" />
+    <Action name="stop" params="container" destructive="true" />
+    <Action name="restart" params="container" destructive="true" />
+    <Action name="start-project" params="project" />
+    <Action name="stop-project" params="project" destructive="true" />
+    <Action name="restart-project" params="project" destructive="true" />
+  </Actions>
+
+  <Implementation os="linux,macos" type="http" interval="3s" timeout="30s">
+    <Http socket="/var/run/docker.sock" />
+    <Fill output="containers">
+      <Get path="/containers/json?all=true" format="json" />
+      <Rows path="$[*]">
+        <Column name="id" path="$.Id" />
+        <Column name="name" path="$.Names[0]" value="trim(it, '/')" />
+        <Column name="project" path="$.Labels['com.docker.compose.project']" />
+        <Column name="state" path="$.State" />
+        <Column name="status" path="$.Status" />
+      </Rows>
+    </Fill>
+    <Run action="start" method="POST" path="/containers/{container}/start" />
+    <Run action="stop" method="POST" path="/containers/{container}/stop" />
+    <Run action="restart" method="POST" path="/containers/{container}/restart" />
+    <Run action="start-project" program="docker">
+      <Arg>compose</Arg><Arg>-p</Arg><Arg>{project}</Arg><Arg>start</Arg>
+    </Run>
+    <Run action="stop-project" program="docker">
+      <Arg>compose</Arg><Arg>-p</Arg><Arg>{project}</Arg><Arg>stop</Arg>
+    </Run>
+    <Run action="restart-project" program="docker">
+      <Arg>compose</Arg><Arg>-p</Arg><Arg>{project}</Arg><Arg>restart</Arg>
+    </Run>
+  </Implementation>
+</Provider>

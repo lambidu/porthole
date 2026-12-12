@@ -1,0 +1,73 @@
+/* The device's screen, so the layout is edited at the size it is shown. The card's own height comes later and would
+   win on order alone. */
+.card.admin-device {
+	box-sizing: content-box;
+	width: 1280px;
+	height: 800px;
+}
+
+.admin-preview {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+main[data-ui="preview"] {
+	height: 100%;
+}
+
+.admin-frame {
+	position: relative;
+	z-index: 1;
+	border-radius: 0.75rem;
+	cursor: grab;
+	touch-action: none;
+}
+
+.admin-frame:hover,
+.admin-frame.is-dragging {
+	outline: 2px solid #7f9fc9;
+	outline-offset: -2px;
+}
+
+.admin-frame.is-dragging {
+	cursor: grabbing;
+	background: rgba(127, 159, 201, 0.12);
+}
+
+.admin-resize {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 1.5rem;
+	height: 1.5rem;
+	cursor: nwse-resize;
+}
+
+.admin-resize::after {
+	content: "";
+	position: absolute;
+	right: 0.375rem;
+	bottom: 0.375rem;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-right: 2px solid #7f9fc9;
+	border-bottom: 2px solid #7f9fc9;
+	opacity: 0;
+}
+
+.admin-frame:hover .admin-resize::after,
+.admin-frame.is-dragging .admin-resize::after {
+	opacity: 1;
+}
+
+.admin-drop {
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 2px dashed #7f9fc9;
+	border-radius: 0.75rem;
+	color: #7f9fc9;
+}

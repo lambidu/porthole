@@ -1,0 +1,21 @@
+<Provider name="load">
+  <Output name="one" shape="Metric" />
+  <Output name="five" shape="Metric" />
+  <Output name="fifteen" shape="Metric" />
+
+  <Implementation os="linux" type="file" interval="5s">
+    <File path="/proc/loadavg" />
+    <Fill output="one">
+      <Regex pattern="^(?&lt;load&gt;[\d.]+)" />
+      <Value>load</Value>
+    </Fill>
+    <Fill output="five">
+      <Regex pattern="^[\d.]+\s+(?&lt;load&gt;[\d.]+)" />
+      <Value>load</Value>
+    </Fill>
+    <Fill output="fifteen">
+      <Regex pattern="^[\d.]+\s+[\d.]+\s+(?&lt;load&gt;[\d.]+)" />
+      <Value>load</Value>
+    </Fill>
+  </Implementation>
+</Provider>

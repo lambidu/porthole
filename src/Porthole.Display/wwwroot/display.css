@@ -1,0 +1,81 @@
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("lib/inter/inter-latin-wght-normal.woff2") format("woff2");
+}
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+}
+
+main[data-ui="display"] {
+	height: 100%;
+}
+
+.layout {
+	display: grid;
+	height: 100%;
+	gap: 0.5rem;
+	padding: 0.5rem;
+	box-sizing: border-box;
+}
+
+.placement {
+	position: relative;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.placement[data-state="stale"] {
+	opacity: 0.5;
+}
+
+.placement-result {
+	position: absolute;
+	right: 0.5rem;
+	bottom: 0.5rem;
+	margin: 0;
+	padding: 0.25rem 0.5rem;
+	border-radius: 0.25rem;
+	background: var(--bs-dark-bg-subtle, #222);
+	font-size: 0.8rem;
+}
+
+.placement .overflow-auto {
+	min-height: 0;
+}
+
+.placement-error {
+	color: var(--bs-danger, #dc3545);
+	font-size: 0.8rem;
+}
+
+#components-reconnect-modal {
+	display: none;
+}
+
+/* Sits over the bottom edge, so the last values stay readable while it says they are no longer live. */
+#porthole-offline {
+	position: fixed;
+	bottom: 1rem;
+	left: 50%;
+	z-index: 1080;
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+	padding: 0.5rem 1rem;
+	color: #fff;
+	font-size: 1rem;
+	background-color: rgba(220, 53, 69, 0.9);
+	border-radius: 2rem;
+	transform: translateX(-50%);
+}
+
+#porthole-offline[hidden] {
+	display: none;
+}

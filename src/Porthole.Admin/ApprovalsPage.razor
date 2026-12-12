@@ -1,0 +1,88 @@
+@page "/approvals"
+@namespace Porthole.Admin
+@layout AdminLayout
+@using Blazorify.Bootstrap
+
+<PageTitle>Approvals · Porthole</PageTitle>
+
+<main data-ui="admin" class="container-fluid aw-page-shell">
+	<div class="aw-page-shell-toolbar">
+		<div class="aw-page-shell-title">
+			<h1>Approvals</h1>
+			<p class="aw-page-shell-crumb">@(this.message ?? "A provider that runs commands or takes actions waits here until you approve it. Read what it runs first.")</p>
+		</div>
+	</div>
+	@if (this.Waiting.Count == 0)
+	{
+		<BuiCard Class="mb-4">
+			<BuiCardBody>
+				<h2 class="admin-gallery-title">Nothing is waiting</h2>
+				<p class="text-body-secondary m-0">Every provider that runs commands or takes actions is approved. An edited one comes back here until you approve it again.</p>
+			</BuiCardBody>
+		</BuiCard>
+	}
+	@foreach (var provider in this.Waiting)
+	{
+		<BuiCard Class="mb-4 admin-approval">
+			<BuiCardBody>
+				<div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+					<div>
+						<h2 class="admin-gallery-title">@provider.Name</h2>
+						<p class="small text-body-secondary m-0">providers/@provider.File</p>
+					</div>
+					<BuiButton Variant="Variant.Primary" OnClick="() => this.Approve(provider)">Approve @provider.Name</BuiButton>
+				</div>
+				@foreach (var implementation in provider.Implementations)
+				{
+					<div class="admin-approval-section">
+						<h3 class="admin-approval-heading">@(implementation.Os.Length == 0 ? "On any machine" : $"On {String.Join(", ", implementation.Os)}")@(implementation.Requires.Length == 0 ? "" : $", with {String.Join(", ", implementation.Requires)}")</h3>
+						<dl class="admin-approval-list">
+							<dt>Reads its data by</dt>
+							<dd><code>@ApprovalsPage.Reads(implementation)</code></dd>
+							@foreach (var rule in implementation.Runs)
+							{
+								var action = provider.Actions.FirstOrDefault((candidate) => { return candidate.Name == rule.Action; });
+								<dt>
+									Action <span class="fw-medium">@rule.Action</span>
+									@if (action?.Destructive == true)
+									{
+										<span class="badge text-bg-danger ms-1">Destructive</span>
+									}
+								</dt>
+								<dd><code>@(rule.Program is null ? $"{rule.Method} {rule.Path} on {implementation.Socket}" : String.Join(" ", [rule.Program, .. rule.Arguments]))</code></dd>
+							}
+						</dl>
+					</div>
+				}
+			</BuiCardBody>
+		</BuiCard>
+	}
+	@if (this.Approved.Count > 0)
+	{
+		<BuiCard Class="aw-table-rows">
+			<BuiCardBody>
+				<h2 class="admin-gallery-title">Approved</h2>
+				<div role="table" aria-label="approved providers" class="aw-table-grid admin-approved">
+					<div role="rowgroup" class="aw-table-head">
+						<div role="row" class="aw-table-row">
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Provider</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Runs</span></div>
+						</div>
+					</div>
+					<div role="rowgroup" class="aw-table-body">
+						@foreach (var provider in this.Approved)
+						{
+							<div role="row" class="aw-table-row">
+								<div role="cell" class="aw-table-cell">
+									<span class="d-block fw-medium">@provider.Name</span>
+									<span class="d-block small text-body-secondary">providers/@provider.File</span>
+								</div>
+								<div role="cell" class="aw-table-cell">@String.Join(", ", provider.Implementations.Select((implementation) => { return ApprovalsPage.Reads(implementation); }))</div>
+							</div>
+						}
+					</div>
+				</div>
+			</BuiCardBody>
+		</BuiCard>
+	}
+</main>

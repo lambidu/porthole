@@ -1,0 +1,319 @@
+$gray-100: #f4f4f5;
+$gray-200: #e4e4e7;
+$gray-300: #d4d4d8;
+$gray-400: #a1a1aa;
+$gray-500: #71717a;
+$gray-600: #52525b;
+$gray-700: #3f3f46;
+$gray-800: #27272a;
+$gray-900: #18181b;
+$primary: #0b6fe0;
+$secondary: #e4e4e7;
+$success: #17c653;
+$warning: #f6c000;
+$danger: #f8285a;
+$enable-shadows: false;
+$spacer: 1.1429rem;
+$body-color: $gray-900;
+$body-bg: #fff;
+$body-secondary-color: $gray-600;
+$body-tertiary-color: $gray-500;
+$link-decoration: none;
+$border-color: $gray-200;
+$border-radius: 0.4286rem;
+$border-radius-sm: 0.3571rem;
+$border-radius-lg: 0.5714rem;
+$font-family-sans-serif: "Inter", sans-serif;
+$font-size-root: 14px;
+$font-size-sm: 0.9286rem;
+$line-height-base: 1.4286;
+$h2-font-size: 1.4286rem;
+$headings-font-weight: 600;
+$small-font-size: 0.8571em;
+$btn-padding-y: 0.408rem;
+$btn-padding-x: 1.1429rem;
+$btn-font-size: 0.9286rem;
+$btn-font-weight: 500;
+$card-spacer-x: 1.7143rem;
+$card-spacer-y: 1.1429rem;
+$card-border-color: #f1f1f4;
+$card-box-shadow: 0 3px 4px rgba(0, 0, 0, 0.03);
+
+.btn-secondary {
+	--bs-btn-color: var(--bs-gray-700);
+	--bs-btn-hover-color: var(--bs-gray-900);
+	--bs-btn-disabled-color: var(--bs-gray-500);
+}
+
+.card {
+	box-shadow: $card-box-shadow;
+}
+
+.aw-page-shell-toolbar {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding-top: $spacer * 1.5;
+	padding-bottom: $spacer * 1.5;
+}
+
+.aw-page-shell-title {
+	display: flex;
+	flex-direction: column;
+	gap: $spacer * 0.25;
+	min-width: 0;
+
+	h1 {
+		margin: 0;
+		font-size: $h2-font-size;
+		font-weight: 600;
+		line-height: 1.3;
+		color: var(--bs-emphasis-color);
+	}
+}
+
+.aw-page-shell-crumb {
+	margin: 0;
+	font-size: $small-font-size;
+	line-height: 1.3;
+	color: var(--bs-secondary-color);
+}
+
+.aw-page-shell-actions {
+	display: flex;
+	align-items: center;
+	gap: $spacer * 0.5;
+}
+
+.aw-content-slot {
+	overflow: hidden;
+}
+
+.aw-app {
+	display: flex;
+	min-height: 100vh;
+}
+
+.aw-sidebar {
+	flex: none;
+	width: 238px;
+	background: $gray-100;
+	border-right: 1px solid #e7e7e9;
+	box-shadow: 3px 0 4px rgba(0, 0, 0, 0.03);
+}
+
+.aw-sidebar-brand {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 1.25rem 1.25rem 0.5rem;
+	font-size: 1.1429rem;
+	font-weight: 500;
+}
+
+.aw-sidebar-menu {
+	padding: 0.75rem 0.5rem;
+
+	.nav-link {
+		padding: 0.4286rem 0.8571rem;
+		border-radius: 0.4286rem;
+		font-weight: 500;
+		color: $gray-600;
+	}
+
+	.nav-link:hover {
+		color: $gray-900;
+	}
+
+	.nav-link.active {
+		background: rgba($primary, 0.12);
+		color: shade-color($primary, 10%);
+	}
+}
+
+.aw-workspace-body {
+	flex-grow: 1;
+	min-width: 0;
+}
+
+.aw-page-shell {
+	padding-left: 1.7143rem;
+	padding-right: 1.7143rem;
+}
+
+.admin-editor {
+	display: flex;
+	align-items: flex-start;
+	gap: 1.7143rem;
+}
+
+.admin-gallery {
+	flex: 1 1 16rem;
+	min-width: 14rem;
+	max-width: 22rem;
+}
+
+.admin-gallery-title {
+	font-size: 1.1429rem;
+	font-weight: 600;
+	margin-bottom: 0.25rem;
+}
+
+.admin-gallery-item {
+	cursor: grab;
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.badge {
+	line-height: 1;
+	font-weight: 500;
+
+	&.text-bg-success {
+		background-color: var(--bs-success-bg-subtle) !important;
+		color: shade-color($success, 40%) !important;
+	}
+
+	&.text-bg-warning {
+		background-color: var(--bs-warning-bg-subtle) !important;
+		color: shade-color($warning, 45%) !important;
+	}
+
+	&.text-bg-secondary {
+		background-color: var(--bs-secondary-bg) !important;
+		color: var(--bs-secondary-text-emphasis) !important;
+	}
+}
+
+.aw-table-grid {
+	display: grid;
+	font-variant-numeric: tabular-nums;
+}
+
+.aw-table-head,
+.aw-table-body,
+.aw-table-row {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+}
+
+.aw-table-row {
+	align-items: center;
+	line-height: 1.2;
+	border-bottom: 1px solid var(--bs-gray-100);
+}
+
+.aw-table-body .aw-table-clickable:hover {
+	background-color: var(--bs-tertiary-bg);
+}
+
+// A row's menu is a native popover, which closes itself on a click outside or Escape, tied to its button by an anchor.
+.admin-row-menu {
+	inset: auto;
+	margin: 0.25rem 0 0;
+	position-area: bottom span-left;
+
+	&:popover-open {
+		display: block;
+	}
+}
+
+.aw-table-clickable {
+	cursor: pointer;
+
+	&:focus-visible {
+		background-color: var(--bs-tertiary-bg);
+	}
+}
+
+.aw-table-cell {
+	min-width: 0;
+	padding: 0.8571rem 0.5714rem;
+}
+
+.aw-table-actions {
+	justify-self: end;
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+.admin-devices {
+	grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1.5fr) minmax(10rem, 1.5fr) minmax(8rem, 1fr) auto;
+}
+
+.admin-errors {
+	grid-template-columns: minmax(12rem, 1fr) auto minmax(16rem, 3fr);
+}
+
+.admin-providers {
+	grid-template-columns: minmax(16rem, 3fr) minmax(10rem, 2fr) minmax(6rem, 1fr) auto;
+}
+
+.admin-widgets {
+	grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr) minmax(10rem, 2fr);
+}
+
+.admin-layouts {
+	grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(6rem, 1fr));
+}
+
+.admin-outputs {
+	grid-template-columns: minmax(12rem, 2fr) minmax(6rem, 1fr) minmax(12rem, 3fr);
+}
+
+.admin-approved {
+	grid-template-columns: minmax(12rem, 1fr) minmax(16rem, 3fr);
+}
+
+.admin-approval-section + .admin-approval-section {
+	margin-top: 1.1429rem;
+}
+
+.admin-approval-heading {
+	margin-bottom: 0.5714rem;
+	font-size: $font-size-base;
+	font-weight: $font-weight-medium;
+}
+
+.admin-approval-list {
+	display: grid;
+	grid-template-columns: minmax(10rem, max-content) 1fr;
+	gap: 0.5714rem 1.1429rem;
+	margin: 0;
+
+	dt {
+		font-weight: $font-weight-normal;
+		color: var(--bs-secondary-color);
+	}
+
+	dd {
+		margin: 0;
+	}
+
+	code {
+		word-break: break-all;
+	}
+}
+
+.admin-raw {
+	max-height: 24rem;
+	padding: 0.8571rem;
+	overflow: auto;
+	font-size: $small-font-size;
+	white-space: pre-wrap;
+	word-break: break-all;
+	background-color: var(--bs-tertiary-bg);
+	border-radius: var(--bs-border-radius);
+}
+
+.btn-ghost {
+	--bs-btn-color: var(--bs-gray-600);
+	--bs-btn-hover-color: var(--bs-gray-900);
+	--bs-btn-hover-bg: var(--bs-gray-200);
+	--bs-btn-active-bg: var(--bs-gray-200);
+	--bs-btn-border-width: 0;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+}

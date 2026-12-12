@@ -1,0 +1,101 @@
+<Widget name="container-groups" accepts="Table">
+  <p:Param name="title" type="text" default="Containers" />
+  <p:Param name="start" type="action" />
+  <p:Param name="stop" type="action" />
+  <p:Param name="restart" type="action" />
+  <p:Param name="startGroup" type="action" />
+  <p:Param name="stopGroup" type="action" />
+  <p:Param name="restartGroup" type="action" />
+  <BuiCard Class="h-100 d-flex flex-column">
+    <BuiCardBody Class="list-row flex-grow-0 border-bottom">
+      <BuiText Class="list-row-name small text-body-secondary mb-0">{settings.title}</BuiText>
+      <BuiText Class="list-row-status small text-body-secondary tabular-nums mb-0">{count(rows, 'state', 'running')} of {count(rows)} running</BuiText>
+    </BuiCardBody>
+    <BuiCardBody Class="overflow-auto p-0">
+      <BuiList Class="list-group-flush">
+        <p:Group in="rows" by="row.project ?? 'Standalone'" as="group" sort="group.key == 'Standalone' ? 0 : (pinned[group.key] ? 1 : 2)">
+          <BuiListItem Class="{group.open ? 'list-row is-open' : 'list-row'}">
+            <BuiButton Class="btn-ghost list-row-toggle" OnClick="{toggle(group.key)}">
+              <BuiIcon Icon="{group.open ? 'chevron-down' : 'chevron-right'}" />
+              <BuiText Class="mb-0 fw-medium text-break">{group.key}</BuiText>
+              <p:If test="pinned[group.key]">
+                <BuiIcon Icon="pin-angle-fill" Class="list-row-pin" />
+              </p:If>
+            </BuiButton>
+            <BuiText Class="list-row-status small text-body-secondary tabular-nums mb-0">{count(group.rows, 'state', 'running')} of {group.count} running</BuiText>
+            <p:If test="group.key != 'Standalone'">
+              <p:If test="count(group.rows, 'state', 'running') &lt; group.count">
+                <BuiButton Class="btn-ghost btn-ghost-start list-row-action" OnClick="{settings.startGroup}">
+                  <BuiIcon Icon="play-fill" />
+                  <BuiText Class="visually-hidden">Start all in {group.key}</BuiText>
+                </BuiButton>
+              </p:If>
+              <p:If test="count(group.rows, 'state', 'running') == group.count">
+                <BuiButton Class="btn-ghost btn-ghost-stop list-row-action" OnClick="{settings.stopGroup}">
+                  <BuiIcon Icon="stop-fill" />
+                  <BuiText Class="visually-hidden">Stop all in {group.key}</BuiText>
+                  <p:Confirm>Stop all? Tap again</p:Confirm>
+                </BuiButton>
+              </p:If>
+              <BuiButton Class="btn-ghost list-row-menu" OnClick="{toggle(concat('menu ', group.key))}">
+                <BuiIcon Icon="three-dots-vertical" />
+                <BuiText Class="visually-hidden">More actions for {group.key}</BuiText>
+              </BuiButton>
+              <p:If test="open[concat('menu ', group.key)]">
+                <BuiBox Column="true" Class="list-row-popover">
+                  <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{pin(group.key)}">
+                    <BuiIcon Icon="{pinned[group.key] ? 'pin-angle-fill' : 'pin-angle'}" />{pinned[group.key] ? 'Unpin' : 'Pin to top'}
+                  </BuiButton>
+                  <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{settings.restartGroup}">
+                    <BuiIcon Icon="arrow-clockwise" />Restart all
+                    <p:Confirm>Restart {group.key}? Tap again</p:Confirm>
+                  </BuiButton>
+                  <p:If test="count(group.rows, 'state', 'running') &gt; 0 and count(group.rows, 'state', 'running') &lt; group.count">
+                    <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{settings.stopGroup}">
+                      <BuiIcon Icon="stop-fill" />Stop all
+                      <p:Confirm>Stop {group.key}? Tap again</p:Confirm>
+                    </BuiButton>
+                  </p:If>
+                </BuiBox>
+              </p:If>
+            </p:If>
+          </BuiListItem>
+          <p:If test="group.open">
+            <p:Each in="group.rows" as="row">
+              <BuiListItem Class="list-row is-child">
+                <BuiIcon Icon="circle-fill" Class="{row.state == 'running' ? 'list-row-lead text-success' : 'list-row-lead text-body-tertiary'}" />
+                <BuiText Class="list-row-name list-row-child-name mb-0 text-break">{row.name}</BuiText>
+                <BuiText Class="list-row-status small text-body-secondary tabular-nums mb-0">{row.status}</BuiText>
+                <p:If test="row.state != 'running'">
+                  <BuiButton Class="btn-ghost btn-ghost-start list-row-action" OnClick="{settings.start}">
+                    <BuiIcon Icon="play-fill" />
+                    <BuiText Class="visually-hidden">Start {row.name}</BuiText>
+                  </BuiButton>
+                </p:If>
+                <p:If test="row.state == 'running'">
+                  <BuiButton Class="btn-ghost btn-ghost-stop list-row-action" OnClick="{settings.stop}">
+                    <BuiIcon Icon="stop-fill" />
+                    <BuiText Class="visually-hidden">Stop {row.name}</BuiText>
+                    <p:Confirm>Stop? Tap again</p:Confirm>
+                  </BuiButton>
+                  <BuiButton Class="btn-ghost list-row-menu" OnClick="{toggle(concat('menu ', row.id))}">
+                    <BuiIcon Icon="three-dots-vertical" />
+                    <BuiText Class="visually-hidden">More actions for {row.name}</BuiText>
+                  </BuiButton>
+                  <p:If test="open[concat('menu ', row.id)]">
+                    <BuiBox Column="true" Class="list-row-popover">
+                      <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{settings.restart}">
+                        <BuiIcon Icon="arrow-clockwise" />Restart
+                        <p:Confirm>Restart {row.name}? Tap again</p:Confirm>
+                      </BuiButton>
+                    </BuiBox>
+                  </p:If>
+                </p:If>
+              </BuiListItem>
+            </p:Each>
+          </p:If>
+        </p:Group>
+      </BuiList>
+    </BuiCardBody>
+  </BuiCard>
+</Widget>

@@ -1,0 +1,217 @@
+$font-family-sans-serif: "Inter", system-ui, sans-serif;
+$font-weight-normal: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 500;
+$font-weight-bold: 500;
+$headings-font-weight: 500;
+$small-font-size: 0.875rem;
+$body-bg: #0e0e0e;
+$body-color: #ededed;
+$body-secondary-color: #a1a1a1;
+$body-tertiary-color: #8a8a8a;
+$border-color: #232323;
+$success: #4fae7c;
+$danger: #d0605e;
+$card-bg: #161616;
+$card-border-color: #232323;
+$card-border-radius: 0.75rem;
+$card-spacer-y: 1rem;
+$card-spacer-x: 1.25rem;
+$card-cap-bg: transparent;
+$list-group-bg: transparent;
+$list-group-color: #ededed;
+$list-group-border-color: #1f1f1f;
+
+// Figures of equal width, so counts and readings don't shift as they change. Not on names: Inter widens hyphens too.
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+// Every row of a list shares these columns, so names, statuses and actions line up whether or not a row has them.
+.list-row {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 13rem 2.75rem 2.75rem;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.125rem 0.5rem;
+}
+
+// An open group's row takes the hover tone, and its containers a faint tint, so the group reads as one block.
+.list-row.is-open {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.is-child {
+  background-color: rgba(127, 159, 201, 0.05);
+}
+
+.list-row-lead {
+  grid-column: 1;
+  text-align: center;
+  font-size: 0.5rem;
+}
+
+.list-row-child-name {
+  font-size: 0.9375rem;
+}
+
+// The toggle's hit area covers its whole row; the row's own buttons stay above it.
+.list-row {
+  position: relative;
+}
+
+.list-row-toggle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.list-row-action,
+.list-row-menu {
+  position: relative;
+  z-index: 1;
+}
+
+.list-row-toggle {
+  grid-column: 1 / 3;
+}
+
+.list-row-name {
+  grid-column: 2;
+}
+
+.list-row-status {
+  grid-column: 3;
+}
+
+.list-row-action {
+  grid-column: 4;
+}
+
+.list-row-menu {
+  grid-column: 5;
+}
+
+// A row's menu floats under its ⋮ without moving the rows below.
+.list-row-popover {
+  position: absolute;
+  top: calc(100% - 0.25rem);
+  right: 0.5rem;
+  z-index: 2;
+  min-width: 14rem;
+  padding: 0.25rem;
+  background-color: #1f1f1f;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.5);
+}
+
+// One quiet control for every action: no fill, no outline, a full touch target.
+.btn-ghost {
+  --bs-btn-color: #{$body-secondary-color};
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: #{$body-color};
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: #{$body-color};
+  --bs-btn-active-bg: rgba(255, 255, 255, 0.08);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-font-weight: 500;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.btn-ghost .bi {
+  font-size: 1.25rem;
+}
+
+// A faint tint tells starting from stopping at a glance without turning either into a loud button.
+.btn-ghost-start {
+  --bs-btn-color: #7f9fc9;
+  --bs-btn-hover-color: #9ab6dc;
+  --bs-btn-active-color: #9ab6dc;
+}
+
+.btn-ghost-stop {
+  --bs-btn-color: #c27f7d;
+  --bs-btn-hover-color: #d69896;
+  --bs-btn-active-color: #d69896;
+}
+
+// The row, not the toggle, shows hover and open; the toggle itself never takes a fill of its own.
+.btn-ghost.list-row-toggle {
+  --bs-btn-color: #{$body-color};
+  --bs-btn-active-bg: transparent;
+  --bs-btn-focus-box-shadow: none;
+  justify-content: flex-start;
+  padding-left: 0;
+  text-align: left;
+}
+
+.list-row-toggle .bi {
+  flex: 0 0 2.75rem;
+  font-size: 1rem;
+  text-align: center;
+  color: $body-tertiary-color;
+}
+
+// The toggle sizes its own icon as the chevron; a pin beside the name keeps to the text's size.
+.list-row-toggle .bi.list-row-pin {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+}
+
+// Touch screens keep :hover after a tap, which would read as a selection.
+@media (hover: hover) {
+  .btn-ghost:not(.list-row-toggle):hover,
+  .list-row:has(.list-row-toggle:hover) {
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+}
+
+.btn-ghost.list-row-popover-item {
+  --bs-btn-color: #{$body-color};
+  justify-content: flex-start;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+
+.list-row-popover-item .bi {
+  font-size: 1rem;
+  color: $body-tertiary-color;
+}
+
+// A destructive action waiting for its second tap says so in a muted red, without a fill; inline, it grows leftwards
+// so the columns stay put.
+.btn.is-confirming {
+  --bs-btn-color: #e08a87;
+  --bs-btn-bg: transparent;
+  --bs-btn-hover-color: #e08a87;
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-color: #e08a87;
+  --bs-btn-active-bg: transparent;
+  justify-self: end;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+// The question covers the end of the status on its row rather than writing over it. Solid tones, as the device's
+// WebView has neither :has() nor color-mix(): each is the row's tint laid over the card.
+.list-row > .is-confirming {
+  padding-left: 1rem;
+  background-color: $card-bg;
+}
+
+.list-row.is-open > .is-confirming {
+  background-color: #222222;
+}
+
+.list-row.is-child > .is-confirming {
+  background-color: #1b1d1f;
+}

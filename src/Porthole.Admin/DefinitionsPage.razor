@@ -1,0 +1,151 @@
+@page "/definitions"
+@namespace Porthole.Admin
+@layout AdminLayout
+@using Blazorify.Bootstrap
+
+<PageTitle>Definitions · Porthole</PageTitle>
+
+<main data-ui="admin" class="container-fluid aw-page-shell">
+	<div class="aw-page-shell-toolbar">
+		<div class="aw-page-shell-title">
+			<h1>Definitions</h1>
+			<p class="aw-page-shell-crumb">Every definition in the data folder. Open a provider to see what it reads right now.</p>
+		</div>
+	</div>
+	@if (this.Errors.Count > 0)
+	{
+		<BuiCard Class="mb-4 aw-table-rows">
+			<BuiCardBody>
+				<h2 class="admin-gallery-title">Files that did not load</h2>
+				<p class="small text-body-secondary">Each is skipped until it is fixed; the rest still load.</p>
+				<div role="table" aria-label="files that did not load" class="aw-table-grid admin-errors">
+					<div role="rowgroup" class="aw-table-head">
+						<div role="row" class="aw-table-row">
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">File</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Line</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Why</span></div>
+						</div>
+					</div>
+					<div role="rowgroup" class="aw-table-body">
+						@foreach (var error in this.Errors)
+						{
+							<div role="row" class="aw-table-row">
+								<div role="cell" class="aw-table-cell fw-medium">@error.File</div>
+								<div role="cell" class="aw-table-cell">@error.Line</div>
+								<div role="cell" class="aw-table-cell text-danger-emphasis">@error.Message</div>
+							</div>
+						}
+					</div>
+				</div>
+			</BuiCardBody>
+		</BuiCard>
+	}
+	<BuiCard Class="mb-4 aw-table-rows">
+		<BuiCardBody>
+			<h2 class="admin-gallery-title">Providers</h2>
+			@if (this.Providers.Count == 0)
+			{
+				<p class="text-body-secondary m-0">No providers yet. Add one to <code>providers/</code> in the data folder.</p>
+			}
+			else
+			{
+				<div role="table" aria-label="providers" class="aw-table-grid admin-providers">
+					<div role="rowgroup" class="aw-table-head">
+						<div role="row" class="aw-table-row">
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Provider</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Outputs</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Reads every</span></div>
+							<div role="columnheader" class="aw-table-cell aw-table-actions"><span class="visually-hidden">Actions</span></div>
+						</div>
+					</div>
+					<div role="rowgroup" class="aw-table-body">
+						@for (var index = 0; index < this.Providers.Count; index++)
+						{
+							var provider = this.Providers[index];
+							var implementation = this.Implementation(provider);
+							var menu = $"provider-menu-{index}";
+							<div role="row" class="aw-table-row aw-table-clickable" tabindex="0" @onclick="() => this.Open(provider.Name)" @onkeydown="(args) => this.OnRowKey(args, provider.Name)">
+								<div role="cell" class="aw-table-cell">
+									<span class="d-block fw-medium">@provider.Name</span>
+									<span class="d-block small text-body-secondary text-truncate">@DefinitionsPage.Describe(implementation)</span>
+								</div>
+								<div role="cell" class="aw-table-cell">@String.Join(", ", provider.Outputs.Select((output) => { return output.Name; }))</div>
+								<div role="cell" class="aw-table-cell">@(implementation is null ? "" : DefinitionsPage.Interval(implementation.Interval))</div>
+								<div role="cell" class="aw-table-cell aw-table-actions" @onclick:stopPropagation="true" @onkeydown:stopPropagation="true">
+									<button type="button" class="btn btn-ghost" popovertarget="@menu" style="anchor-name: --@menu" aria-label="@($"Actions for {provider.Name}")"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
+									<div id="@menu" popover class="dropdown-menu admin-row-menu" style="position-anchor: --@menu">
+										<button type="button" class="dropdown-item" popovertarget="@menu" popovertargetaction="hide" @onclick="() => this.Open(provider.Name)">Show its data</button>
+									</div>
+								</div>
+							</div>
+						}
+					</div>
+				</div>
+			}
+		</BuiCardBody>
+	</BuiCard>
+	<BuiCard Class="mb-4 aw-table-rows">
+		<BuiCardBody>
+			<h2 class="admin-gallery-title">Widgets</h2>
+			@if (this.Widgets.Count == 0)
+			{
+				<p class="text-body-secondary m-0">No widgets yet. Add one to <code>widgets/</code> in the data folder.</p>
+			}
+			else
+			{
+				<div role="table" aria-label="widgets" class="aw-table-grid admin-widgets">
+					<div role="rowgroup" class="aw-table-head">
+						<div role="row" class="aw-table-row">
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Widget</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Shows</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Settings</span></div>
+						</div>
+					</div>
+					<div role="rowgroup" class="aw-table-body">
+						@foreach (var widget in this.Widgets)
+						{
+							<div role="row" class="aw-table-row">
+								<div role="cell" class="aw-table-cell fw-medium">@widget.Name</div>
+								<div role="cell" class="aw-table-cell">@widget.Accepts</div>
+								<div role="cell" class="aw-table-cell">@(widget.Params.Count == 0 ? "None" : String.Join(", ", widget.Params.Select((param) => { return param.Name; })))</div>
+							</div>
+						}
+					</div>
+				</div>
+			}
+		</BuiCardBody>
+	</BuiCard>
+	<BuiCard Class="aw-table-rows">
+		<BuiCardBody>
+			<h2 class="admin-gallery-title">Layouts</h2>
+			@if (this.Layouts.Count == 0)
+			{
+				<p class="text-body-secondary m-0">No layouts yet. Add one to <code>layouts/</code> in the data folder.</p>
+			}
+			else
+			{
+				<div role="table" aria-label="layouts" class="aw-table-grid admin-layouts">
+					<div role="rowgroup" class="aw-table-head">
+						<div role="row" class="aw-table-row">
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Layout</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Grid</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Widgets</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Theme</span></div>
+						</div>
+					</div>
+					<div role="rowgroup" class="aw-table-body">
+						@foreach (var known in this.Layouts)
+						{
+							<div role="row" class="aw-table-row">
+								<div role="cell" class="aw-table-cell fw-medium">@known.Name</div>
+								<div role="cell" class="aw-table-cell">@known.Columns × @known.Rows</div>
+								<div role="cell" class="aw-table-cell">@known.Placements.Count</div>
+								<div role="cell" class="aw-table-cell">@(known.Theme ?? "default")</div>
+							</div>
+						}
+					</div>
+				</div>
+			}
+		</BuiCardBody>
+	</BuiCard>
+</main>
