@@ -1,0 +1,87 @@
+# Porthole roadmap
+
+What is built and what is next. The design behind every line is in `SPEC.md`.
+
+- [ ] Porthole (Goals: 0/16, Tasks: 0/66, Done: 0%)
+  - [ ] The repository is ready to work in
+    - [ ] `main` has the first commit: spec, roadmap, editor and git settings
+    - [ ] `dev` exists and work branches start from it
+  - [ ] The device is proven to run the Display
+    - [ ] A bare Blazor Server page with a counter that ticks every second is served on 5090
+    - [ ] It runs in the device's WebView over `adb reverse`, and updates live
+    - [ ] The minimum WebView version is written into `SPEC.md`
+  - [ ] The PC's CPU, RAM, GPU and temperatures show on the Display
+    - [ ] The solution builds: `Porthole.slnx`, shared build and package settings, a host and test projects
+    - [ ] The host serves the Display and the Admin on their configured addresses, each checking `Host` and `Origin`
+    - [ ] The definition store loads, validates and watches definition files, and keeps the last good version of each
+    - [ ] Expressions evaluate paths, operators and the first functions, and reach nothing else
+    - [ ] The provider host runs `file` and `command` implementations on their interval, picked by OS and required tools
+    - [ ] Metric outputs carry their value, waiting, fresh or stale state, and history
+    - [ ] Linux providers report CPU, RAM, load, GPU load and VRAM, and temperatures
+    - [ ] The kit registry exposes only the allowed components and parameters
+    - [ ] Widgets render from their definition files, with engine elements and named fragments
+    - [ ] The Display draws a layout's grid, re-renders each placement at most once per refresh interval, and reloads itself after a restart
+    - [ ] A default theme is compiled at startup and served as CSS
+    - [ ] A hand-written layout shows the system widgets, checked in Playwright
+  - [ ] Layouts are edited in the Admin
+    - [ ] The active layout is chosen in the Admin and the Display follows it live
+    - [ ] Placements are added, removed, dragged and resized one cell at a time
+    - [ ] Each param is edited with an editor for its type
+    - [ ] Saving writes the layout file and the Display updates within one refresh interval
+    - [ ] A file changed on disk while the Admin has unsaved edits is shown, not merged
+    - [ ] Every definition shows its raw data, extracted data or error
+    - [ ] Providers that fill in another's params are created in the Admin
+    - [ ] Definitions that run commands or write actions wait for approval, tied to their content hash
+    - [ ] History's default, cap and per-output override are settings, set from measurements
+  - [ ] Docker's containers are shown and controlled
+    - [ ] Decided: what the Docker widgets show and which actions they offer
+    - [ ] `http` implementations reach a URL, a Unix socket or a Windows named pipe
+    - [ ] Table outputs carry their declared columns, and widgets can require some
+    - [ ] Actions run from a placement's action param, with arguments resolved on the server
+    - [ ] Destructive actions wait for a second tap within about 3 s, unless the placement turns that off
+    - [ ] The Docker provider lists containers and starts, stops and restarts them
+  - [ ] Porthole runs on its own
+    - [ ] A systemd user service starts the server, with its tool path from the settings
+    - [ ] Every device that connects gets its `adb reverse`, with no udev rule
+    - [ ] The Admin lists devices; each is named and given a layout, served on a port of its own
+  - [ ] The device boots straight into the Display
+    - [ ] The APK is a full-screen WebView: screen kept on, immersive, registered as the HOME app
+    - [ ] It shows "waiting for PC" while the server can't be reached, and retries
+  - [ ] Porthole runs on Windows and macOS
+    - [ ] The system providers have Windows and macOS implementations
+    - [ ] The Docker provider reaches Docker Desktop on Windows and macOS
+    - [ ] The server runs as a Windows service and a launchd agent
+  - [ ] Definitions can be shared as packs
+    - [ ] A pack manifest bundles definitions, with a version and the kit version it targets
+    - [ ] Outputs are named with their pack, so two packs can both have a `cpu`
+    - [ ] Importing a pack lists every command and write action, each waiting for approval
+    - [ ] Commands and write actions run in a sandbox that grants only the capabilities a pack declares
+    - [ ] A gallery offers reviewed, signed packs
+  - [ ] More kinds of data can be shown
+    - [ ] Streaming providers keep a window of Docker's events and container logs
+    - [ ] Items outputs and widgets show lists of entries
+    - [ ] Feeds: RSS, Atom and XML feeds and chosen websites, checked by the server
+    - [ ] CVE alerts for what actually runs on the PC
+    - [ ] History can be kept on disk (SQLite), with longer windows averaged
+  - [ ] The Display does more than one screen
+    - [ ] Layouts have pages that rotate on a timer or are swiped between
+    - [ ] A layout can be chosen by schedule, such as a night layout
+    - [ ] Widgets can use typed fragments (`RenderFragment<T>`)
+  - [ ] The device saves power and stays quiet
+    - [ ] Brightness follows a schedule
+    - [ ] The APK has its own settings, such as dimming and silencing notifications
+  - [ ] Authoring definitions is comfortable
+    - [ ] Themes reload live
+    - [ ] Widgets have a generated XSD, from the kit registry
+    - [ ] Some functions are restricted to some places, such as definitions from packs
+  - [ ] The PC can be controlled from the device
+    - [ ] Decided: how window actions (minimize, maximize) work under Wayland, X11, Windows and macOS
+    - [ ] Write actions can run on a server-side schedule
+  - [ ] The device plays media and acts as a monitor
+    - [ ] Decided: whether media is a widget or a separate mode
+    - [ ] A video, podcast or live stream plays on the device, proxied by the PC
+    - [ ] Decided: how the device works as an extra monitor over adb
+    - [ ] The device works as an extra monitor
+  - [ ] Setup needs nothing beyond Porthole
+    - [ ] adb is shipped or downloaded on first run, where its licence allows
+    - [ ] Decided: whether authentication is ever needed, and for what
