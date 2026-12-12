@@ -12,6 +12,9 @@ namespace Porthole.Engine.Themes;
 /// Compiles the themes in the data folder's <c>themes/</c> to CSS, each once.
 /// </summary>
 public sealed partial class ThemeCompiler {
+	// Blazorify reads its embedded Bootstrap into a process-wide cache that two threads cannot fill at once.
+	private static readonly Lock extracting = new Lock();
+
 	private readonly String folder;
 	private readonly ConcurrentDictionary<String, Lazy<Theme>> compiled = [];
 
@@ -55,7 +58,10 @@ public sealed partial class ThemeCompiler {
 					(inVariable ? variables : rules).AppendLine(line);
 					inVariable = inVariable && !line.TrimEnd().EndsWith(';');
 				}
-				var bootstrap = new ResourceFileManager(NullLogger<ResourceFileManager>.Instance).EnsureThemeOnDisk(new BootstrapOptions().Themes["bootstrap"]);
+				var bootstrap = default(String);
+				lock (ThemeCompiler.extracting) {
+					bootstrap = new ResourceFileManager(NullLogger<ResourceFileManager>.Instance).EnsureThemeOnDisk(new BootstrapOptions().Themes["bootstrap"]);
+				}
 				var css = new SassCompiler(NullLogger<SassCompiler>.Instance).Compile(
 					$"{variables}\n@import \"bootstrap/bootstrap\";\n{rules}",
 					new SassCompilerOptions { IncludePaths = [bootstrap] }

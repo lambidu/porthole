@@ -31,6 +31,24 @@ public sealed class ThemeCompilerTests : IDisposable {
 	}
 
 	/// <summary>
+	/// Themes asked for at the same moment, as the Display and the Admin do when the server starts, all compile.
+	/// </summary>
+	[Fact]
+	public void Find_ThemesAtOnce_AllCompile() {
+		var names = Enumerable.Range(0, 8).Select((index) => {
+			return $"theme{index}";
+		}).ToList();
+		foreach (var name in names) {
+			this.WriteTheme(name, "$body-bg: #101418;");
+		}
+		var compiler = new ThemeCompiler(this.folder);
+
+		Parallel.ForEach(names, new ParallelOptions { MaxDegreeOfParallelism = names.Count }, (name) => {
+			Assert.NotNull(compiler.Find(name));
+		});
+	}
+
+	/// <summary>
 	/// A theme that does not exist, or a name that reaches outside the themes folder, finds nothing.
 	/// </summary>
 	[Theory]
