@@ -1,24 +1,34 @@
-// The Display has no one to press a button: when the server restarts or the connection drops, it keeps retrying
-// and reloads itself once the server answers again.
-const modal = document.getElementById('components-reconnect-modal');
+// The Display has no one to press a button. Blazor's own reconnection can miss a server restart behind adb reverse,
+// where the device's socket may stay open with nothing at the other end, so the page also asks the server which run
+// it is. It reloads when the run has changed, or when the server answers again after going quiet.
+const boot = document.querySelector('meta[name="porthole-boot"]').content;
+let lost = false;
 
-const reloadWhenBack = async () => {
+const check = async () => {
+	const abort = new AbortController();
+	const timer = setTimeout(() => {
+		abort.abort();
+	}, 4000);
 	try {
-		const response = await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
-		if (response.ok) {
+		const response = await fetch('boot', { cache: 'no-store', signal: abort.signal });
+		if (response.ok && ((await response.text()) !== boot || lost)) {
 			location.reload();
 			return;
 		}
+		lost = !response.ok;
 	} catch (ex) {
-		console.error('[display] server not back yet', ex);
+		lost = true;
+		console.error('[display] server not reachable', ex);
+	} finally {
+		clearTimeout(timer);
 	}
-	setTimeout(reloadWhenBack, 2000);
+	setTimeout(check, 5000);
 };
 
-modal.addEventListener('components-reconnect-state-changed', (event) => {
+setTimeout(check, 5000);
+
+document.getElementById('components-reconnect-modal').addEventListener('components-reconnect-state-changed', (event) => {
 	if (event.detail.state === 'rejected') {
 		location.reload();
-	} else if (event.detail.state === 'failed') {
-		reloadWhenBack();
 	}
 });

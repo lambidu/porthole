@@ -112,6 +112,9 @@ public sealed class Server : IAsyncDisposable {
 		app.MapGet("/themes/{name}.css", (String name, ThemeCompiler themes) => {
 			return themes.Find(name) is Theme theme ? Results.Text(theme.Css, "text/css") : Results.NotFound();
 		});
+		app.MapGet("/boot", () => {
+			return Results.Text(Boot.ID);
+		});
 		app.MapRazorComponents<TRoot>().AddInteractiveServerRenderMode();
 		return app;
 	}

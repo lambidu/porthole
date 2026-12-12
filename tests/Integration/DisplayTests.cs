@@ -60,6 +60,25 @@ public sealed class DisplayTests : IDisposable {
 	}
 
 	/// <summary>
+	/// The page carries the ID of the server run that drew it, and the Display answers that same ID, so a page can tell
+	/// when the server behind it has restarted.
+	/// </summary>
+	[Fact]
+	public async Task Display_Boot_MatchesThePage() {
+		this.Write("layouts/main.xml", """<Layout name="main" columns="4" rows="3" />""");
+
+		await using (var server = await Server.Start(this.Settings())) {
+			using (var client = new HttpClient()) {
+				var body = await client.GetStringAsync(server.DisplayUrl);
+				var page = Assert.Single(Regex.Matches(body, "<meta name=\"porthole-boot\" content=\"([0-9a-f]{32})\"")).Groups[1].Value;
+				var boot = await client.GetStringAsync(new Uri(server.DisplayUrl, "boot"));
+
+				Assert.Equal(page, boot);
+			}
+		}
+	}
+
+	/// <summary>
 	/// A placement whose widget is missing shows the error in its own cells.
 	/// </summary>
 	[Fact]
