@@ -1,21 +1,24 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using Porthole.Display;
 using Porthole.Engine.Definitions;
 using Porthole.Engine.Layouts;
-using Porthole.Engine.Themes;
+using Porthole.Engine.Providers;
+using Porthole.Engine.Widgets;
 
 namespace Porthole.Admin;
 
 /// <summary>
-/// The Admin's layout page: the layout the Display shows, previewed at the device's size, with its unsaved moves saved
-/// to the layout's file or thrown away.
+/// The Admin's layout page: the layout the Display shows, previewed at the device's size, a gallery of the installed
+/// widgets to drag onto it, and its unsaved changes saved to the layout's file or thrown away.
 /// </summary>
-public sealed partial class AdminPage : ComponentBase, IDisposable {
+public sealed partial class AdminPage : ComponentBase, IAsyncDisposable {
 	private readonly DefinitionStore store;
 	private readonly DisplayOptions options;
-	private readonly ThemeCompiler themes;
 	private readonly LayoutDraft draft;
+	private readonly IJSRuntime js;
 	private String? error;
+	private IJSObjectReference? module;
 
 	/// <summary>
 	/// Creates the page.
@@ -26,17 +29,17 @@ public sealed partial class AdminPage : ComponentBase, IDisposable {
 	/// <param name="options">
 	/// Which layout the Display shows.
 	/// </param>
-	/// <param name="themes">
-	/// Where the Admin's own theme comes from.
-	/// </param>
 	/// <param name="draft">
-	/// The moves made in the preview and not yet saved.
+	/// The changes made in the preview and not yet saved.
 	/// </param>
-	public AdminPage(DefinitionStore store, DisplayOptions options, ThemeCompiler themes, LayoutDraft draft) {
+	/// <param name="js">
+	/// Lets the gallery's widgets be dragged into the preview.
+	/// </param>
+	public AdminPage(DefinitionStore store, DisplayOptions options, LayoutDraft draft, IJSRuntime js) {
 		this.store = store;
 		this.options = options;
-		this.themes = themes;
 		this.draft = draft;
+		this.js = js;
 	}
 
 	/// <summary>
@@ -70,24 +73,78 @@ public sealed partial class AdminPage : ComponentBase, IDisposable {
 	}
 
 	/// <summary>
-	/// The version of the Admin's compiled theme, so its link changes when the theme does.
+	/// The installed widgets, by name.
 	/// </summary>
-	public String ThemeVersion {
+	public IEnumerable<Widget> Widgets {
 		get {
-			return this.themes.Find("admin")?.Version ?? String.Empty;
+			return this.store.Widgets.Values.OrderBy((widget) => {
+				return widget.Name;
+			}, StringComparer.OrdinalIgnoreCase);
+		}
+	}
+
+	/// <summary>
+	/// The widget dropped from the gallery and waiting for an output, or null.
+	/// </summary>
+	public LayoutDraft.DroppedWidget? Dropped {
+		get {
+			return this.draft.Dropped;
+		}
+	}
+
+	/// <summary>
+	/// The outputs the dropped widget can show: every output of the shape it accepts, with its provider's name.
+	/// </summary>
+	public IEnumerable<(String Provider, Output Output)> Outputs {
+		get {
+			if (this.Dropped is null || !this.store.Widgets.TryGetValue(this.Dropped.Widget, out var widget)) {
+				return [];
+			}
+			return this.store.Providers.Values.OrderBy((provider) => {
+				return provider.Name;
+			}, StringComparer.OrdinalIgnoreCase).SelectMany((provider) => {
+				return provider.Outputs.Where((output) => {
+					return output.Shape == widget.Accepts;
+				}).Select((output) => {
+					return (provider.Name, output);
+				});
+			});
 		}
 	}
 
 	/// <inheritdoc />
-	public void Dispose() {
+	public async ValueTask DisposeAsync() {
 		this.store.Changed -= this.Redraw;
 		this.draft.Changed -= this.Redraw;
+		if (this.module is not null) {
+			try {
+				await this.module.DisposeAsync();
+			} catch (JSDisconnectedException) {
+			}
+		}
 	}
 
 	/// <inheritdoc />
 	protected override void OnInitialized() {
 		this.store.Changed += this.Redraw;
 		this.draft.Changed += this.Redraw;
+	}
+
+	/// <inheritdoc />
+	protected override async Task OnAfterRenderAsync(Boolean firstRender) {
+		if (firstRender) {
+			this.module = await this.js.InvokeAsync<IJSObjectReference>("import", "./_content/Porthole.Admin/admin.js");
+			await this.module.InvokeVoidAsync("gallery");
+		}
+	}
+
+	private void Bind(String provider, String output) {
+		var placements = this.draft.Placements ?? this.Layout?.Placements ?? [];
+		this.draft.Bind(placements, provider, output);
+	}
+
+	private void CancelDrop() {
+		this.draft.Cancel();
 	}
 
 	private void Save() {

@@ -88,3 +88,79 @@ $card-box-shadow: 0 3px 4px rgba(0, 0, 0, 0.03);
 .aw-content-slot {
 	overflow: hidden;
 }
+
+.aw-app {
+	display: flex;
+	min-height: 100vh;
+}
+
+.aw-sidebar {
+	flex: none;
+	width: 238px;
+	background: $gray-100;
+	border-right: 1px solid #e7e7e9;
+	box-shadow: 3px 0 4px rgba(0, 0, 0, 0.03);
+}
+
+.aw-sidebar-brand {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 1.25rem 1.25rem 0.5rem;
+	font-size: 1.1429rem;
+	font-weight: 500;
+}
+
+.aw-sidebar-menu {
+	padding: 0.75rem 0.5rem;
+
+	.nav-link {
+		padding: 0.4286rem 0.8571rem;
+		border-radius: 0.4286rem;
+		font-weight: 500;
+		color: $gray-600;
+	}
+
+	.nav-link:hover {
+		color: $gray-900;
+	}
+
+	.nav-link.active {
+		background: rgba($primary, 0.12);
+		color: shade-color($primary, 10%);
+	}
+}
+
+.aw-workspace-body {
+	flex-grow: 1;
+	min-width: 0;
+}
+
+.aw-page-shell {
+	padding-left: 1.7143rem;
+	padding-right: 1.7143rem;
+}
+
+.admin-editor {
+	display: flex;
+	align-items: flex-start;
+	gap: 1.7143rem;
+}
+
+.admin-gallery {
+	flex: 1 1 16rem;
+	min-width: 14rem;
+	max-width: 22rem;
+}
+
+.admin-gallery-title {
+	font-size: 1.1429rem;
+	font-weight: 600;
+	margin-bottom: 0.25rem;
+}
+
+.admin-gallery-item {
+	cursor: grab;
+	padding-left: 0;
+	padding-right: 0;
+}

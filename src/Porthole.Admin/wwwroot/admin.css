@@ -61,3 +61,13 @@ main[data-ui="preview"] {
 .admin-frame.is-dragging .admin-resize::after {
 	opacity: 1;
 }
+
+.admin-drop {
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 2px dashed #7f9fc9;
+	border-radius: 0.75rem;
+	color: #7f9fc9;
+}

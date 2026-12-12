@@ -119,14 +119,14 @@ public sealed class DefinitionStore : IDisposable {
 	}
 
 	/// <summary>
-	/// Writes new cells for a layout's placements into its file, and loads it. Everything else in the file stays as it
-	/// was written.
+	/// Writes new cells for a layout's placements into its file, adds the placements that follow the file's own, and
+	/// loads it. Everything else in the file stays as it was written.
 	/// </summary>
 	/// <param name="layout">
 	/// The layout's name.
 	/// </param>
 	/// <param name="placements">
-	/// Its placements in the file's order, each with its new cells.
+	/// Its placements in the file's order, each with its new cells, then any added ones.
 	/// </param>
 	/// <exception cref="DefinitionException">
 	/// A placement no longer fits the grid; the file is left as it was.
@@ -143,8 +143,25 @@ public sealed class DefinitionStore : IDisposable {
 		}
 		var document = XDocument.Load(file, LoadOptions.PreserveWhitespace);
 		var elements = document.Root!.Elements("Placement").ToList();
-		if (elements.Count != placements.Count) {
-			throw new ArgumentException($"The layout has {elements.Count} placements, not {placements.Count}.", nameof(placements));
+		if (placements.Count < elements.Count) {
+			throw new ArgumentException($"The layout has {elements.Count} placements, more than {placements.Count}.", nameof(placements));
+		}
+		// An added placement follows the last one, indented as it is.
+		var indent = (elements.LastOrDefault()?.PreviousNode as XText)?.Value ?? "\n  ";
+		foreach (var added in placements.Skip(elements.Count)) {
+			var element = new XElement("Placement",
+				new XAttribute("widget", added.Widget),
+				new XAttribute("output", $"{added.Provider}.{added.Output}"),
+				added.Settings.Select((setting) => {
+					return new XElement("Setting", new XAttribute("name", setting.Key), setting.Value);
+				})
+			);
+			if (elements.LastOrDefault() is XElement last) {
+				last.AddAfterSelf(new XText(indent), element);
+			} else {
+				document.Root!.AddFirst(new XText(indent), element);
+			}
+			elements.Add(element);
 		}
 		for (var index = 0; index < elements.Count; index++) {
 			elements[index].SetAttributeValue("x", placements[index].X);

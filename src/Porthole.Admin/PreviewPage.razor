@@ -18,6 +18,10 @@
 					<span class="admin-resize"></span>
 				</div>
 			}
+			@if (this.Dropped is LayoutDraft.DroppedWidget dropped)
+			{
+				<div class="admin-drop" style="grid-column: @(dropped.X + 1) / span @dropped.W; grid-row: @(dropped.Y + 1) / span @dropped.H">@dropped.Widget</div>
+			}
 		</div>
 	}
 </main>

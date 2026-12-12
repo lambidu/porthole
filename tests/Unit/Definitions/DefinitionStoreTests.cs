@@ -154,6 +154,26 @@ public sealed class DefinitionStoreTests : IDisposable {
 	}
 
 	/// <summary>
+	/// A placement added after the file's own is written as a new element, with its widget, output, cells and
+	/// settings.
+	/// </summary>
+	[Fact]
+	public void Arrange_AddedPlacement_IsWrittenAndLoaded() {
+		this.Write("layouts/main.xml", """<Layout name="main" columns="4" rows="4"><Placement widget="number" output="cpu.value" x="0" y="0" w="1" h="1" /></Layout>""");
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
+			store.Load();
+			var kept = store.Layouts["main"].Placements[0];
+
+			store.Arrange("main", [kept, new Placement { Widget = "gauge", Provider = "gpu", Output = "temp", X = 1, Y = 2, W = 3, H = 2, Settings = new Dictionary<String, String> { ["title"] = "GPU" } }]);
+
+			var added = store.Layouts["main"].Placements[1];
+			Assert.Equal(("gauge", "gpu", "temp"), (added.Widget, added.Provider, added.Output));
+			Assert.Equal((1, 2, 3, 2), (added.X, added.Y, added.W, added.H));
+			Assert.Equal("GPU", added.Settings["title"]);
+		}
+	}
+
+	/// <summary>
 	/// A placement arranged off the grid is refused, and the file stays as it was.
 	/// </summary>
 	[Fact]

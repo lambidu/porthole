@@ -1,0 +1,20 @@
+@namespace Porthole.Admin
+@inherits LayoutComponentBase
+
+<link rel="stylesheet" href="themes/admin.css?v=@this.ThemeVersion" />
+<div class="aw-app">
+	<div class="aw-sidebar">
+		<div class="aw-sidebar-brand">
+			<i class="bi bi-display" aria-hidden="true"></i>
+			Porthole
+		</div>
+		<nav class="nav flex-column aw-sidebar-menu" aria-label="Admin">
+			<div class="nav-item">
+				<NavLink class="nav-link" href="" Match="NavLinkMatch.All"><i class="bi bi-grid-1x2 me-2" aria-hidden="true"></i>Layout</NavLink>
+			</div>
+		</nav>
+	</div>
+	<div class="aw-workspace-body">
+		@this.Body
+	</div>
+</div>

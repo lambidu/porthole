@@ -67,6 +67,15 @@ public sealed partial class PreviewPage : ComponentBase, IAsyncDisposable {
 	}
 
 	/// <summary>
+	/// The widget dropped from the gallery and waiting for an output, or null.
+	/// </summary>
+	public LayoutDraft.DroppedWidget? Dropped {
+		get {
+			return this.draft.Dropped;
+		}
+	}
+
+	/// <summary>
 	/// The name of the layout's theme; <c>default</c> when it names none.
 	/// </summary>
 	public String ThemeName {
@@ -105,6 +114,25 @@ public sealed partial class PreviewPage : ComponentBase, IAsyncDisposable {
 	[JSInvokable]
 	public void Moved(Int32 index, Int32 x, Int32 y, Int32 w, Int32 h) {
 		this.draft.Move(this.Placements, index, x, y, w, h);
+	}
+
+	/// <summary>
+	/// Takes a widget dropped from the gallery, to wait on the cell it was dropped on until it is given an output.
+	/// </summary>
+	/// <param name="widget">
+	/// The widget's name.
+	/// </param>
+	/// <param name="x">
+	/// The column it was dropped on, counted from 0.
+	/// </param>
+	/// <param name="y">
+	/// The row it was dropped on, counted from 0.
+	/// </param>
+	[JSInvokable]
+	public void Drop(String widget, Int32 x, Int32 y) {
+		if (this.Layout is Layout layout) {
+			this.draft.Drop(this.Placements, layout.Columns, layout.Rows, widget, x, y);
+		}
 	}
 
 	/// <inheritdoc />

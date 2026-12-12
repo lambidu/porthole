@@ -1,6 +1,51 @@
+const widgetType = 'application/x-porthole-widget';
+
+// A widget dragged from the gallery carries its name into the preview, which is a document of its own.
+export function gallery() {
+	document.addEventListener('dragstart', (event) => {
+		const item = event.target.closest('[data-widget]');
+		if (item) {
+			event.dataTransfer.setData(widgetType, item.dataset.widget);
+			event.dataTransfer.effectAllowed = 'copy';
+		}
+	});
+}
+
 // Moving or resizing a placement follows the pointer cell by cell in the browser, and only the dropped cells go to
 // the server, so a drag never waits on a round trip.
 export function arrange(grid, page) {
+	const cellAt = (event) => {
+		const style = getComputedStyle(grid);
+		const box = grid.getBoundingClientRect();
+		const left = box.left + parseFloat(style.paddingLeft);
+		const top = box.top + parseFloat(style.paddingTop);
+		const width = box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+		const height = box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+		return {
+			x: Math.min(Math.max(Math.floor((event.clientX - left) / width * Number(grid.dataset.columns)), 0), Number(grid.dataset.columns) - 1),
+			y: Math.min(Math.max(Math.floor((event.clientY - top) / height * Number(grid.dataset.rows)), 0), Number(grid.dataset.rows) - 1),
+		};
+	};
+	grid.addEventListener('dragover', (event) => {
+		if (event.dataTransfer.types.includes(widgetType)) {
+			event.preventDefault();
+			event.dataTransfer.dropEffect = 'copy';
+		}
+	});
+	grid.addEventListener('drop', async (event) => {
+		const widget = event.dataTransfer.getData(widgetType);
+		if (!widget) {
+			return;
+		}
+		event.preventDefault();
+		const cell = cellAt(event);
+		try {
+			await page.invokeMethodAsync('Drop', widget, cell.x, cell.y);
+		} catch (ex) {
+			console.error('[admin]', ex);
+		}
+	});
+
 	grid.addEventListener('pointerdown', (start) => {
 		const frame = start.target.closest('.admin-frame');
 		if (!frame) {

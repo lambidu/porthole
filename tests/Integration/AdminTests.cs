@@ -10,7 +10,7 @@ public sealed class AdminTests : IDisposable {
 
 	/// <summary>
 	/// The Admin frames a preview that draws the layout as the Display does, with a frame over each placement's cells
-	/// to move and resize it by.
+	/// to move and resize it by, beside a gallery of the installed widgets to drag onto it.
 	/// </summary>
 	[Fact]
 	public async Task Admin_Layout_DrawsAFrameOverEachPlacement() {
@@ -32,6 +32,7 @@ public sealed class AdminTests : IDisposable {
 				var body = WebUtility.HtmlDecode(await client.GetStringAsync(new Uri(server.AdminUrl, "preview")));
 
 				Assert.Contains("<iframe class=\"admin-preview\" src=\"preview\"", page);
+				Assert.Contains("draggable=\"true\" data-widget=\"number\"", page);
 
 				Assert.Contains("grid-template-columns: repeat(4, 1fr)", body);
 				Assert.Contains("data-widget=\"number\"", body);

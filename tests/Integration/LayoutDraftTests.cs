@@ -47,6 +47,51 @@ public sealed class LayoutDraftTests {
 	}
 
 	/// <summary>
+	/// A widget dropped on free cells waits there, as large as the room allows up to 6 by 3, until it is given an
+	/// output; then it is added after the others.
+	/// </summary>
+	[Fact]
+	public void Drop_ThenBind_AddsThePlacement() {
+		var draft = new LayoutDraft();
+		Placement[] placements = [LayoutDraftTests.At(4, 0)];
+
+		Assert.True(draft.Drop(placements, 10, 10, "gauge", 1, 0));
+		Assert.Equal(("gauge", 1, 0, 3, 3), (draft.Dropped!.Widget, draft.Dropped.X, draft.Dropped.Y, draft.Dropped.W, draft.Dropped.H));
+		draft.Bind(placements, "gpu", "temp");
+
+		var added = draft.Placements![1];
+		Assert.Equal(("gauge", "gpu", "temp", 1, 0, 3, 3), (added.Widget, added.Provider, added.Output, added.X, added.Y, added.W, added.H));
+		Assert.Null(draft.Dropped);
+	}
+
+	/// <summary>
+	/// A widget dropped on a placement's cells is refused.
+	/// </summary>
+	[Fact]
+	public void Drop_OntoAPlacement_IsRefused() {
+		var draft = new LayoutDraft();
+
+		Assert.False(draft.Drop([LayoutDraftTests.At(0, 0)], 10, 10, "gauge", 0, 0));
+		Assert.Null(draft.Dropped);
+	}
+
+	/// <summary>
+	/// Cancelling forgets the dropped widget and keeps the moves.
+	/// </summary>
+	[Fact]
+	public void Cancel_ForgetsTheDrop_AndKeepsTheMoves() {
+		var draft = new LayoutDraft();
+		Placement[] placements = [LayoutDraftTests.At(0, 0)];
+		draft.Move(placements, 0, 0, 1, 1, 1);
+		draft.Drop(draft.Placements!, 10, 10, "gauge", 5, 5);
+
+		draft.Cancel();
+
+		Assert.Null(draft.Dropped);
+		Assert.Equal(1, draft.Placements![0].Y);
+	}
+
+	/// <summary>
 	/// Clearing forgets the moves, so the pages draw the saved layout again.
 	/// </summary>
 	[Fact]
