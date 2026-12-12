@@ -21,6 +21,8 @@ public sealed class Runner {
 	private readonly ToolPath tools;
 	private readonly Int32 historyLimit;
 	private readonly Samples samples = new Samples();
+	// One fetch at a time, so a fetch that began before an action can never land after the one the action asked for.
+	private readonly SemaphoreSlim fetching = new SemaphoreSlim(1, 1);
 	private readonly ConcurrentDictionary<String, OutputState> outputs = new ConcurrentDictionary<String, OutputState>();
 
 	/// <summary>
@@ -115,37 +117,42 @@ public sealed class Runner {
 			return;
 		}
 
-		var raw = String.Empty;
-		var responses = new Dictionary<String, String>();
+		await this.fetching.WaitAsync().ConfigureAwait(false);
 		try {
-			if (implementation.Type == ProviderType.File) {
-				raw = await File.ReadAllTextAsync(implementation.Path).ConfigureAwait(false);
-			} else if (implementation.Type == ProviderType.Command) {
-				raw = await this.RunCommand(implementation.Program, implementation.Arguments, implementation.Timeout).ConfigureAwait(false);
-			} else {
-				foreach (var path in implementation.Fills.Select((fill) => {
-					return fill.Get;
-				}).OfType<String>().Distinct()) {
-					responses[path] = await Runner.Request(implementation, path).ConfigureAwait(false);
-				}
-			}
-		} catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or HttpRequestException) {
-			foreach (var fill in implementation.Fills) {
-				this.Fail(fill.Output, error.Message);
-			}
-			return;
-		}
-
-		foreach (var fill in implementation.Fills) {
+			var raw = String.Empty;
+			var responses = new Dictionary<String, String>();
 			try {
-				if (fill.Rows is null) {
-					this.Store(fill, raw, now);
+				if (implementation.Type == ProviderType.File) {
+					raw = await File.ReadAllTextAsync(implementation.Path).ConfigureAwait(false);
+				} else if (implementation.Type == ProviderType.Command) {
+					raw = await this.RunCommand(implementation.Program, implementation.Arguments, implementation.Timeout).ConfigureAwait(false);
 				} else {
-					this.StoreTable(fill, responses[fill.Get!], now);
+					foreach (var path in implementation.Fills.Select((fill) => {
+						return fill.Get;
+					}).OfType<String>().Distinct()) {
+						responses[path] = await Runner.Request(implementation, path).ConfigureAwait(false);
+					}
 				}
-			} catch (Exception error) when (error is ExpressionException or InvalidOperationException or JsonException) {
-				this.Fail(fill.Output, error.Message);
+			} catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or HttpRequestException) {
+				foreach (var fill in implementation.Fills) {
+					this.Fail(fill.Output, error.Message);
+				}
+				return;
 			}
+
+			foreach (var fill in implementation.Fills) {
+				try {
+					if (fill.Rows is null) {
+						this.Store(fill, raw, now);
+					} else {
+						this.StoreTable(fill, responses[fill.Get!], now);
+					}
+				} catch (Exception error) when (error is ExpressionException or InvalidOperationException or JsonException) {
+					this.Fail(fill.Output, error.Message);
+				}
+			}
+		} finally {
+			this.fetching.Release();
 		}
 	}
 

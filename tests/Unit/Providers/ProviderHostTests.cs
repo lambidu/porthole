@@ -120,6 +120,42 @@ public sealed class ProviderHostTests : IDisposable {
 		}
 	}
 
+	/// <summary>
+	/// A fetch that began before an action and ends after the fetch the action asked for does not overwrite it, so
+	/// the Display never falls back to how things were before the tap.
+	/// </summary>
+	[Fact]
+	public async Task Run_Action_IsNotOverwrittenByAnEarlierFetch() {
+		Directory.CreateDirectory(Path.Combine(this.folder, "providers"));
+		File.WriteAllText(Path.Combine(this.folder, "providers", "files.xml"), $$"""
+			<Provider name="files">
+				<Output name="count" shape="Metric" />
+				<Actions><Action name="touch" params="name" /></Actions>
+				<Implementation type="command" interval="1h">
+					<Command program="sh"><Arg>-c</Arg><Arg>ls {{this.folder}}; [ -e {{this.folder}}/touched ] || sleep 0.5</Arg></Command>
+					<Fill output="count"><Regex pattern="(?&lt;found&gt;touched)" /><Value>1</Value></Fill>
+					<Run action="touch" program="touch"><Arg>{{this.folder}}/{name}</Arg></Run>
+				</Implementation>
+			</Provider>
+			""");
+		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
+			store.Load();
+			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
+				var latest = default(OutputState);
+				using (host.Subscribe("files", "count", (state) => {
+					latest = state;
+				})) {
+					await Task.Delay(100);
+					await host.Run("files", "touch", new Dictionary<String, String> { ["name"] = "touched" });
+					await Task.Delay(700);
+
+					Assert.Equal(1.0, latest?.Latest?.Value);
+					Assert.Null(latest?.Error);
+				}
+			}
+		}
+	}
+
 	private void WriteProvider(String number) {
 		Directory.CreateDirectory(Path.Combine(this.folder, "providers"));
 		File.WriteAllText(Path.Combine(this.folder, "providers", "echo.xml"), $"""
