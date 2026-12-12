@@ -2,7 +2,7 @@
 
 What is built and what is next. The design behind every line is in `SPEC.md`.
 
-- [ ] Porthole (Goals: 0/16, Tasks: 0/73, Done: 0%)
+- [ ] Porthole (Goals: 0/17, Tasks: 0/78, Done: 0%)
   - [ ] The repository is ready to work in
     - [ ] `main` has the first commit: spec, roadmap, editor and git settings
     - [ ] `dev` exists and work branches start from it
@@ -87,8 +87,14 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
   - [ ] The device plays media and acts as a monitor
     - [ ] Decided: whether media is a widget or a separate mode
     - [ ] A video, podcast or live stream plays on the device, proxied by the PC
+    - [ ] Stream outputs carry an HLS or MJPEG address, and a widget plays them
     - [ ] Decided: how the device works as an extra monitor over adb
     - [ ] The device works as an extra monitor
+  - [ ] Devices other than Android show the Display
+    - [ ] Decided: how a device on the local network is paired, now that the Display listens beyond 127.0.0.1
+    - [ ] A device on the local network is paired with a code and shown the Display over Wi-Fi
+    - [ ] Proven: which of MJPEG, polled frames and HLS an iOS 5 browser plays, and that it can post taps
+    - [ ] A device whose browser cannot run the Display is shown a mirror of it, drawn by headless Chromium on the PC, and its taps are replayed there
   - [ ] Setup needs nothing beyond Porthole
     - [ ] adb is shipped or downloaded on first run, where its licence allows
     - [ ] Decided: whether authentication is ever needed, and for what

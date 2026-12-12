@@ -750,8 +750,16 @@ $font-size-base: 1.1rem;
   an app may do to other windows; **open** how.
 - **Media:** playing a video, podcast or live stream on the device. The PC has to proxy it,
   because the device is offline. **open** whether this is a widget or a separate mode.
-- **The device as a third monitor,** over adb. This is a separate mode, not a widget; one route
-  is a headless virtual monitor with a VNC or RDP viewer on the device. **open**.
+- **The device as an extra monitor,** over adb. This is a separate mode, not a widget. One route
+  is a virtual monitor registered with the PC's display server, streamed to a viewer on the
+  device. **open**.
+- **Stream outputs:** an output that carries an HLS or MJPEG address, and a widget that plays it.
+- **Devices on the local network,** such as tablets that adb cannot reach. The Display then
+  listens beyond 127.0.0.1, so each device is paired with a code first. **open** how.
+- **A mirrored Display for old browsers** that cannot run Blazor Server, such as iOS 5's.
+  Headless Chromium on the PC opens the device's layout at its screen size and sends it frames
+  when they change; taps come back as positions and are replayed there. Which streaming
+  methods such browsers play is to be proven on a device first.
 - **CVE alerts** for what actually runs on the PC.
 - **Brightness on a schedule,** because the backlight is the main power draw.
 - **Several pages** that rotate, or are swiped between, on the device.
