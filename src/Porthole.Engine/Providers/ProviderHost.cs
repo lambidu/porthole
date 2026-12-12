@@ -4,10 +4,17 @@ namespace Porthole.Engine.Providers;
 
 /// <summary>
 /// Runs a runner for every provider that something shows, and only those: the first subscriber to one of its
-/// outputs starts it, the last one to leave stops it, and an edit to its definition restarts it.
+/// outputs starts it, the last one to leave stops it, and an edit to its definition restarts it. A provider that
+/// needs approval runs only once this version of it is approved.
 /// </summary>
 public sealed class ProviderHost : IAsyncDisposable {
+	/// <summary>
+	/// The error every output of a provider carries while it waits for approval.
+	/// </summary>
+	public const String Unapproved = "Waiting for approval in the Admin.";
+
 	private readonly DefinitionStore store;
+	private readonly ApprovalStore approvals;
 	private readonly ToolPath tools;
 	private readonly String os;
 	private readonly Lock gate = new Lock();
@@ -20,20 +27,26 @@ public sealed class ProviderHost : IAsyncDisposable {
 	/// <param name="store">
 	/// Where provider definitions come from.
 	/// </param>
+	/// <param name="approvals">
+	/// Which providers that run commands or take actions the owner has approved.
+	/// </param>
 	/// <param name="tools">
 	/// Where programs and required tools are looked for.
 	/// </param>
 	/// <param name="os">
 	/// This machine's OS: <c>linux</c>, <c>windows</c> or <c>macos</c>.
 	/// </param>
-	public ProviderHost(DefinitionStore store, ToolPath tools, String os) {
+	public ProviderHost(DefinitionStore store, ApprovalStore approvals, ToolPath tools, String os) {
 		ArgumentNullException.ThrowIfNull(store);
+		ArgumentNullException.ThrowIfNull(approvals);
 		ArgumentNullException.ThrowIfNull(tools);
 
 		this.store = store;
+		this.approvals = approvals;
 		this.tools = tools;
 		this.os = os;
 		this.store.Changed += this.OnDefinitionsChanged;
+		this.approvals.Changed += this.OnDefinitionsChanged;
 	}
 
 	/// <summary>
@@ -91,6 +104,10 @@ public sealed class ProviderHost : IAsyncDisposable {
 			this.EnsureRunning(provider);
 			if (this.running.TryGetValue(provider, out var entry)) {
 				entry.Runner.Outputs.TryGetValue(output, out current);
+			} else {
+				current = this.Waiting(provider).FirstOrDefault((state) => {
+					return state.Output.Name == output;
+				});
 			}
 		}
 		if (current is not null) {
@@ -136,6 +153,7 @@ public sealed class ProviderHost : IAsyncDisposable {
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync() {
 		this.store.Changed -= this.OnDefinitionsChanged;
+		this.approvals.Changed -= this.OnDefinitionsChanged;
 		List<Running> stopping;
 		lock (this.gate) {
 			stopping = [.. this.running.Values];
@@ -164,23 +182,44 @@ public sealed class ProviderHost : IAsyncDisposable {
 
 	private void OnDefinitionsChanged() {
 		var stopping = new List<Running>();
+		var waiting = new List<(Subscription Target, OutputState State)>();
 		lock (this.gate) {
-			foreach (var provider in this.subscribers.Keys) {
+			foreach (var (provider, list) in this.subscribers) {
 				this.store.Providers.TryGetValue(provider, out var definition);
-				if (this.running.TryGetValue(provider, out var entry) && !ReferenceEquals(entry.Runner.Provider, definition)) {
+				if (this.running.TryGetValue(provider, out var entry) && (!ReferenceEquals(entry.Runner.Provider, definition) || !this.approvals.Covers(definition!))) {
 					this.running.Remove(provider);
 					stopping.Add(entry);
 				}
 				this.EnsureRunning(provider);
+				foreach (var state in this.Waiting(provider)) {
+					waiting.AddRange(list.Where((target) => {
+						return target.Output == state.Output.Name;
+					}).Select((target) => {
+						return (target, state);
+					}));
+				}
 			}
 		}
 		foreach (var entry in stopping) {
 			_ = entry.Stop();
 		}
+		foreach (var (target, state) in waiting) {
+			target.Changed(state);
+		}
+	}
+
+	// What a provider that is loaded but not approved tells those showing it, or nothing when it is running or gone.
+	private IEnumerable<OutputState> Waiting(String provider) {
+		if (this.running.ContainsKey(provider) || !this.store.Providers.TryGetValue(provider, out var definition) || this.approvals.Covers(definition)) {
+			return [];
+		}
+		return definition.Outputs.Select((output) => {
+			return new OutputState(output, Freshness.Waiting, null, ProviderHost.Unapproved, []);
+		});
 	}
 
 	private void EnsureRunning(String provider) {
-		if (this.running.ContainsKey(provider) || !this.store.Providers.TryGetValue(provider, out var definition)) {
+		if (this.running.ContainsKey(provider) || !this.store.Providers.TryGetValue(provider, out var definition) || !this.approvals.Covers(definition)) {
 			return;
 		}
 		var runner = new Runner(definition, this.tools, this.os);

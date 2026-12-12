@@ -19,7 +19,7 @@ public sealed class ProviderHostTests : IDisposable {
 		this.WriteProvider("7");
 		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
-			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
+			await using (var host = new ProviderHost(store, this.ApproveAll(store), new ToolPath(["/usr/bin", "/bin"]), "linux")) {
 				var received = new TaskCompletionSource<OutputState>();
 
 				using (host.Subscribe("echo", "value", (state) => {
@@ -44,7 +44,7 @@ public sealed class ProviderHostTests : IDisposable {
 		this.WriteProvider("7");
 		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
-			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
+			await using (var host = new ProviderHost(store, this.ApproveAll(store), new ToolPath(["/usr/bin", "/bin"]), "linux")) {
 				Assert.False(host.IsRunning("echo"));
 
 				var subscription = host.Subscribe("echo", "value", (state) => {
@@ -57,25 +57,71 @@ public sealed class ProviderHostTests : IDisposable {
 	}
 
 	/// <summary>
-	/// Editing a running provider's file restarts it with the new definition, and subscribers get its new values
-	/// without subscribing again.
+	/// Editing a running provider's file stops it until the new version is approved, and then subscribers get its new
+	/// values without subscribing again.
 	/// </summary>
 	[Fact]
-	public async Task DefinitionChange_RestartsRunningProvider() {
+	public async Task DefinitionChange_StopsUntilApprovedAgain() {
 		this.WriteProvider("7");
 		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
 			store.Watch();
-			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
-				var eight = new TaskCompletionSource<OutputState>();
+			var approvals = this.ApproveAll(store);
+			await using (var host = new ProviderHost(store, approvals, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
+				var seven = new TaskCompletionSource();
+				var waiting = new TaskCompletionSource();
+				var eight = new TaskCompletionSource();
 				using (host.Subscribe("echo", "value", (state) => {
+					if (state.Latest?.Value == 7.0) {
+						seven.TrySetResult();
+					}
+					if (state.Error == ProviderHost.Unapproved) {
+						waiting.TrySetResult();
+					}
 					if (state.Latest?.Value == 8.0) {
-						eight.TrySetResult(state);
+						eight.TrySetResult();
 					}
 				})) {
+					await seven.Task.WaitAsync(TimeSpan.FromSeconds(5));
 					this.WriteProvider("8");
+					await waiting.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
+					Assert.False(host.IsRunning("echo"));
+					approvals.Approve(store.Providers["echo"]);
 					await eight.Task.WaitAsync(TimeSpan.FromSeconds(5));
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// A provider that runs a command does not run before it is approved, and says why to whoever shows it.
+	/// Approving it starts it.
+	/// </summary>
+	[Fact]
+	public async Task Subscribe_Unapproved_WaitsForApproval() {
+		this.WriteProvider("7");
+		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
+			store.Load();
+			var approvals = new ApprovalStore(this.folder);
+			await using (var host = new ProviderHost(store, approvals, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
+				var latest = default(OutputState);
+				var seven = new TaskCompletionSource();
+				using (host.Subscribe("echo", "value", (state) => {
+					latest = state;
+					if (state.Latest?.Value == 7.0) {
+						seven.TrySetResult();
+					}
+				})) {
+					Assert.False(host.IsRunning("echo"));
+					Assert.Equal(ProviderHost.Unapproved, latest?.Error);
+					await Assert.ThrowsAsync<InvalidOperationException>(() => {
+						return host.Run("echo", "anything", new Dictionary<String, String>());
+					});
+
+					approvals.Approve(store.Providers["echo"]);
+
+					await seven.Task.WaitAsync(TimeSpan.FromSeconds(5));
 				}
 			}
 		}
@@ -106,7 +152,7 @@ public sealed class ProviderHostTests : IDisposable {
 			""");
 		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
-			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
+			await using (var host = new ProviderHost(store, this.ApproveAll(store), new ToolPath(["/usr/bin", "/bin"]), "linux")) {
 				var latest = default(OutputState);
 				using (host.Subscribe("files", "count", (state) => {
 					latest = state;
@@ -140,7 +186,7 @@ public sealed class ProviderHostTests : IDisposable {
 			""");
 		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
-			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
+			await using (var host = new ProviderHost(store, this.ApproveAll(store), new ToolPath(["/usr/bin", "/bin"]), "linux")) {
 				var latest = default(OutputState);
 				using (host.Subscribe("files", "count", (state) => {
 					latest = state;
@@ -154,6 +200,14 @@ public sealed class ProviderHostTests : IDisposable {
 				}
 			}
 		}
+	}
+
+	private ApprovalStore ApproveAll(DefinitionStore store) {
+		var approvals = new ApprovalStore(this.folder);
+		foreach (var provider in store.Providers.Values) {
+			approvals.Approve(provider);
+		}
+		return approvals;
 	}
 
 	private void WriteProvider(String number) {

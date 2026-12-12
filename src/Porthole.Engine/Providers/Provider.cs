@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Xml.Linq;
 using Porthole.Engine.Definitions;
 
@@ -8,7 +10,9 @@ namespace Porthole.Engine.Providers;
 /// </summary>
 public sealed class Provider {
 
-	private Provider(String name, Output[] outputs, Implementation[] implementations, ProviderAction[] actions) {
+	private Provider(String name, Output[] outputs, Implementation[] implementations, ProviderAction[] actions, String file, String hash) {
+		this.File = file;
+		this.Hash = hash;
 		this.Actions = actions;
 		this.Name = name;
 		this.Outputs = outputs;
@@ -34,6 +38,27 @@ public sealed class Provider {
 	/// The ways of fulfilling the contract, in the order they are tried.
 	/// </summary>
 	public IReadOnlyList<Implementation> Implementations { get; }
+
+	/// <summary>
+	/// The name of the file it was read from, such as <c>gpu.xml</c>.
+	/// </summary>
+	public String File { get; }
+
+	/// <summary>
+	/// A SHA-256 of the file's content, in hex, which an approval is tied to.
+	/// </summary>
+	public String Hash { get; }
+
+	/// <summary>
+	/// Whether it runs a command or declares an action, and so may not run until the owner approves it.
+	/// </summary>
+	public Boolean NeedsApproval {
+		get {
+			return this.Actions.Count > 0 || this.Implementations.Any((implementation) => {
+				return implementation.Type == ProviderType.Command;
+			});
+		}
+	}
 
 	/// <summary>
 	/// Reads a provider definition.
@@ -70,7 +95,7 @@ public sealed class Provider {
 			return Provider.ParseImplementation(reader, element, outputs, actions);
 		}).ToArray();
 
-		return new Provider(name, outputs, implementations, actions);
+		return new Provider(name, outputs, implementations, actions, System.IO.Path.GetFileName(file), Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(xml))));
 	}
 
 	/// <summary>

@@ -55,7 +55,8 @@ public sealed class Server : IAsyncDisposable {
 		store.Load();
 		store.Watch();
 		var tools = ToolPath.FromEnvironment(settings.Tools);
-		var host = new ProviderHost(store, tools, ProviderHost.CurrentOs);
+		var approvals = new ApprovalStore(settings.DataFolder);
+		var host = new ProviderHost(store, approvals, tools, ProviderHost.CurrentOs);
 		var themes = new ThemeCompiler(settings.DataFolder);
 		var views = new ViewStateStore(Path.Combine(settings.DataFolder, "state"));
 		// Both UIs share one store and one provider host, so the Admin and the Display show the same values from
@@ -71,6 +72,7 @@ public sealed class Server : IAsyncDisposable {
 			Share(services);
 			services.AddSingleton<LayoutDraft>();
 			services.AddSingleton(tools);
+			services.AddSingleton(approvals);
 			services.AddSingleton(new Adb(tools));
 			services.AddSingleton(new DeviceStore(settings.DataFolder));
 		}));

@@ -9,6 +9,55 @@ namespace Porthole.Tests.Unit.Providers;
 public sealed class ProviderTests {
 
 	/// <summary>
+	/// A provider that runs a command or declares an action needs the owner's approval; one that only reads does not.
+	/// </summary>
+	[Fact]
+	public void Parse_CommandOrAction_NeedsApproval() {
+		var reads = Provider.Parse("""
+			<Provider name="cpu">
+				<Output name="total" shape="Metric" />
+				<Implementation type="file" interval="2s"><File path="/proc/stat" /><Fill output="total"><Value>1</Value></Fill></Implementation>
+			</Provider>
+			""", "cpu.xml");
+		var runs = Provider.Parse("""
+			<Provider name="gpu">
+				<Output name="load" shape="Metric" />
+				<Implementation type="command" interval="2s"><Command program="nvidia-smi" /><Fill output="load"><Value>1</Value></Fill></Implementation>
+			</Provider>
+			""", "gpu.xml");
+		var writes = Provider.Parse("""
+			<Provider name="files">
+				<Output name="count" shape="Metric" />
+				<Actions><Action name="touch" params="name" /></Actions>
+				<Implementation type="file" interval="2s">
+					<File path="/tmp/files" />
+					<Fill output="count"><Value>1</Value></Fill>
+					<Run action="touch" program="touch"><Arg>/tmp/{name}</Arg></Run>
+				</Implementation>
+			</Provider>
+			""", "files.xml");
+
+		Assert.False(reads.NeedsApproval);
+		Assert.True(runs.NeedsApproval);
+		Assert.True(writes.NeedsApproval);
+	}
+
+	/// <summary>
+	/// A provider carries its file's name and a hash of its content, so an approval names exactly what was read.
+	/// </summary>
+	[Fact]
+	public void Parse_Provider_HashesItsContent() {
+		var first = Provider.Parse("""<Provider name="a"><Output name="v" shape="Metric" /></Provider>""", "/data/providers/a.xml");
+		var same = Provider.Parse("""<Provider name="a"><Output name="v" shape="Metric" /></Provider>""", "/data/providers/a.xml");
+		var edited = Provider.Parse("""<Provider name="a"><Output name="w" shape="Metric" /></Provider>""", "/data/providers/a.xml");
+
+		Assert.Equal("a.xml", first.File);
+		Assert.Matches("^[0-9a-f]{64}$", first.Hash);
+		Assert.Equal(first.Hash, same.Hash);
+		Assert.NotEqual(first.Hash, edited.Hash);
+	}
+
+	/// <summary>
 	/// The CPU provider from the spec loads: one Metric output, and a Linux implementation that reads
 	/// <c>/proc/stat</c> every 2 s.
 	/// </summary>

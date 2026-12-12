@@ -28,6 +28,21 @@ public sealed class ShippedDefinitionTests {
 	}
 
 	/// <summary>
+	/// The definitions Porthole ships come approved: every shipped provider that runs a command or takes an action is
+	/// approved, at its current content, by the shipped <c>approvals.xml</c>.
+	/// </summary>
+	[Fact]
+	public void Approvals_CoverEveryShippedProvider() {
+		using var store = new DefinitionStore(ShippedDefinitionTests.DataFolder, ShippedDefinitionTests.Kit);
+		store.Load();
+		var approvals = new ApprovalStore(ShippedDefinitionTests.DataFolder);
+
+		Assert.All(store.Providers.Values, (provider) => {
+			Assert.True(approvals.Covers(provider), $"{provider.Name} is not approved at its current content.");
+		});
+	}
+
+	/// <summary>
 	/// The Linux system providers read real values from <c>/proc</c>, each within its range.
 	/// </summary>
 	[Theory]
