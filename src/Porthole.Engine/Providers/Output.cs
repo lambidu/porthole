@@ -15,4 +15,7 @@ namespace Porthole.Engine.Providers;
 /// <param name="Max">
 /// A Metric's fixed maximum, when it has one.
 /// </param>
-public sealed record Output(String Name, Shape Shape, String Unit, Double? Max);
+/// <param name="Columns">
+/// A Table's columns.
+/// </param>
+public sealed record Output(String Name, Shape Shape, String Unit, Double? Max, String[] Columns);

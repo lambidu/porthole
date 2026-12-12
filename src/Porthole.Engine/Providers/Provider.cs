@@ -53,7 +53,7 @@ public sealed class Provider {
 		var name = reader.Required(root, "name");
 
 		var outputs = root.Elements("Output").Select((element) => {
-			return new Output(reader.Required(element, "name"), reader.Enum<Shape>(element, "shape"), reader.Optional(element, "unit") ?? String.Empty, reader.Number(element, "max"));
+			return new Output(reader.Required(element, "name"), reader.Enum<Shape>(element, "shape"), reader.Optional(element, "unit") ?? String.Empty, reader.Number(element, "max"), reader.List(element, "columns"));
 		}).ToArray();
 
 		var implementations = root.Elements("Implementation").Select((element) => {
@@ -86,23 +86,50 @@ public sealed class Provider {
 		});
 	}
 
+	private static JsonPath Path(Reader reader, XElement element) {
+		try {
+			return JsonPath.Parse(reader.Required(element, "path"));
+		} catch (FormatException error) {
+			throw reader.Error(element, error.Message);
+		}
+	}
+
 	private static Implementation ParseImplementation(Reader reader, XElement element, Output[] outputs) {
 		var type = reader.Enum<ProviderType>(element, "type");
 		var file = element.Element("File");
 		var command = element.Element("Command");
+		var http = element.Element("Http");
 		if (type == ProviderType.File && file is null) {
 			throw reader.Error(element, "A file implementation needs a <File path=\"...\" />.");
 		}
 		if (type == ProviderType.Command && command is null) {
 			throw reader.Error(element, "A command implementation needs a <Command program=\"...\" />.");
 		}
+		if (type == ProviderType.Http && http is null) {
+			throw reader.Error(element, "An http implementation needs an <Http socket=\"...\" />.");
+		}
 
 		var fills = element.Elements("Fill").Select((fill) => {
 			var output = reader.Required(fill, "output");
-			if (!outputs.Any((candidate) => {
+			var declared = outputs.FirstOrDefault((candidate) => {
 				return candidate.Name == output;
-			})) {
+			});
+			if (declared is null) {
 				throw reader.Error(fill, $"There is no output '{output}' in the contract.");
+			}
+			var rows = fill.Element("Rows");
+			if (rows is not null) {
+				return new Fill(output, null, false, false, null, null) {
+					Get = reader.Required(fill.Element("Get") ?? throw reader.Error(fill, "A <Fill> with <Rows> needs a <Get path=\"...\" />."), "path"),
+					Rows = Provider.Path(reader, rows),
+					Columns = [.. rows.Elements("Column").Select((column) => {
+						var name = reader.Required(column, "name");
+						if (!declared.Columns.Contains(name)) {
+							throw reader.Error(column, $"'{output}' declares no column '{name}'.");
+						}
+						return new Column(name, Provider.Path(reader, column), reader.Optional(column, "value") is null ? null : reader.Expression(column, "value"));
+					})],
+				};
 			}
 			var value = fill.Element("Value") ?? throw reader.Error(fill, "A <Fill> needs a <Value>.");
 			var regex = fill.Element("Regex");
@@ -124,6 +151,7 @@ public sealed class Provider {
 			Interval = reader.Duration(element, "interval", TimeSpan.FromSeconds(5)),
 			Timeout = reader.Duration(element, "timeout", TimeSpan.FromSeconds(10)),
 			Path = file is null ? String.Empty : reader.Required(file, "path"),
+			Socket = http is null ? String.Empty : reader.Required(http, "socket"),
 			Program = command is null ? String.Empty : reader.Required(command, "program"),
 			Arguments = command is null ? [] : [.. command.Elements("Arg").Select((argument) => {
 				return argument.Value;

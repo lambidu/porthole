@@ -19,4 +19,7 @@ namespace Porthole.Engine.Providers;
 /// <param name="History">
 /// Its recent values, oldest first.
 /// </param>
-public sealed record OutputState(Output Output, Freshness Freshness, Metric? Latest, String? Error, IReadOnlyList<Metric> History);
+/// <param name="Rows">
+/// A Table's latest rows, each a value per column, or null before the first fetch.
+/// </param>
+public sealed record OutputState(Output Output, Freshness Freshness, Metric? Latest, String? Error, IReadOnlyList<Metric> History, IReadOnlyList<IReadOnlyDictionary<String, Object?>>? Rows = null);

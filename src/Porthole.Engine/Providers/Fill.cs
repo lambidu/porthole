@@ -19,9 +19,25 @@ namespace Porthole.Engine.Providers;
 /// Whether the raw data's first line is read as CSV, into <c>csv</c>.
 /// </param>
 /// <param name="Value">
-/// The expression that computes the value.
+/// The expression that computes a Metric's value, or null for a Table.
 /// </param>
 /// <param name="Max">
 /// The expression that computes a Metric's maximum, or null.
 /// </param>
-public sealed record Fill(String Output, String? Pattern, Boolean LastMatch, Boolean Csv, Expression Value, Expression? Max);
+public sealed record Fill(String Output, String? Pattern, Boolean LastMatch, Boolean Csv, Expression? Value, Expression? Max) {
+
+	/// <summary>
+	/// The path an <see cref="ProviderType.Http" /> implementation requests for this output, or null.
+	/// </summary>
+	public String? Get { get; init; }
+
+	/// <summary>
+	/// Where a Table's rows are in the JSON response, or null when the output is not a Table.
+	/// </summary>
+	public JsonPath? Rows { get; init; }
+
+	/// <summary>
+	/// How each of a Table's columns is read from a row.
+	/// </summary>
+	public Column[] Columns { get; init; } = [];
+}

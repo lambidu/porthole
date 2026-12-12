@@ -14,4 +14,9 @@ public enum ProviderType {
 	/// Runs a program with an argument list and reads what it prints.
 	/// </summary>
 	Command,
+
+	/// <summary>
+	/// Sends a request over TCP or a Unix socket and reads the response.
+	/// </summary>
+	Http,
 }

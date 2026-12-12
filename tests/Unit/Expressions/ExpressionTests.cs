@@ -159,6 +159,32 @@ public sealed class ExpressionTests {
 	}
 
 	/// <summary>
+	/// <c>trim</c> drops characters from both ends, as the <c>/</c> Docker puts before a container's name.
+	/// </summary>
+	[Fact]
+	public void Evaluate_Trim() {
+		Assert.Equal("blog", Expression.Parse("trim('/blog', '/')").Evaluate(new Scope()));
+		Assert.Equal("a/b", Expression.Parse("trim('//a/b/', '/')").Evaluate(new Scope()));
+		Assert.Null(Expression.Parse("trim(missing, '/')").Evaluate(new Scope()));
+	}
+
+	/// <summary>
+	/// <c>count</c> tells how many rows have a value, as a project tells how many of its containers run.
+	/// </summary>
+	[Fact]
+	public void Evaluate_Count() {
+		var scope = new Scope();
+		scope.Values["rows"] = new List<Object?> {
+			new Dictionary<String, Object?> { ["state"] = "running" },
+			new Dictionary<String, Object?> { ["state"] = "exited" },
+			new Dictionary<String, Object?> { ["state"] = "running" },
+		};
+
+		Assert.Equal(2.0, Expression.Parse("count(rows, 'state', 'running')").Evaluate(scope));
+		Assert.Equal(0.0, Expression.Parse("count(missing, 'state', 'running')").Evaluate(scope));
+	}
+
+	/// <summary>
 	/// <c>rate</c> is the change per second between two samples taken by the same expression, and has no value until
 	/// a second sample exists. CPU use from <c>/proc/stat</c> is two such rates.
 	/// </summary>

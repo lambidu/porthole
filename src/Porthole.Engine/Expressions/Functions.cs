@@ -60,6 +60,24 @@ internal static class Functions {
 					var time = Functions.Time(arguments[0](scope));
 					return time is null ? null : Functions.Ago(scope.Now - time.Value);
 				};
+			case "trim":
+				Functions.Count(name, arguments, 2, 2, position);
+				return (scope) => {
+					var text = arguments[0](scope);
+					return text is null ? null : Values.Text(text, null).Trim(Values.Text(arguments[1](scope), null).ToCharArray());
+				};
+			case "count":
+				Functions.Count(name, arguments, 3, 3, position);
+				return (scope) => {
+					if (arguments[0](scope) is not IEnumerable<Object?> rows) {
+						return 0.0;
+					}
+					var field = Values.Text(arguments[1](scope), null);
+					var value = arguments[2](scope);
+					return (Double)rows.Count((row) => {
+						return row is IReadOnlyDictionary<String, Object?> fields && Values.Same(fields.GetValueOrDefault(field), value);
+					});
+				};
 			default:
 				throw new ExpressionException($"'{name}' is not a function expressions may call.", position);
 		}

@@ -36,6 +36,11 @@ public sealed class Implementation {
 	public String Path { get; init; } = String.Empty;
 
 	/// <summary>
+	/// The Unix socket a <see cref="ProviderType.Http" /> implementation sends its requests over.
+	/// </summary>
+	public String Socket { get; init; } = String.Empty;
+
+	/// <summary>
 	/// The program a <see cref="ProviderType.Command" /> implementation runs.
 	/// </summary>
 	public String Program { get; init; } = String.Empty;
