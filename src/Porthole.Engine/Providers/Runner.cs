@@ -135,20 +135,21 @@ public sealed class Runner {
 				}
 			} catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or HttpRequestException) {
 				foreach (var fill in implementation.Fills) {
-					this.Fail(fill.Output, error.Message);
+					this.Fail(fill.Output, error.Message, null);
 				}
 				return;
 			}
 
 			foreach (var fill in implementation.Fills) {
+				var text = fill.Rows is null ? raw : responses[fill.Get!];
 				try {
 					if (fill.Rows is null) {
-						this.Store(fill, raw, now);
+						this.Store(fill, text, now);
 					} else {
-						this.StoreTable(fill, responses[fill.Get!], now);
+						this.StoreTable(fill, text, now);
 					}
 				} catch (Exception error) when (error is ExpressionException or InvalidOperationException or JsonException) {
-					this.Fail(fill.Output, error.Message);
+					this.Fail(fill.Output, error.Message, text);
 				}
 			}
 		} finally {
@@ -178,15 +179,16 @@ public sealed class Runner {
 		}
 
 		var value = Values.Number(fill.Value!.Evaluate(scope));
+		var previous = this.outputs[fill.Output];
 		if (value is null) {
+			this.outputs[fill.Output] = previous with { Raw = raw };
 			return;
 		}
-		var previous = this.outputs[fill.Output];
 		var max = fill.Max is null ? previous.Output.Max : Values.Number(fill.Max.Evaluate(scope));
 		var metric = new Metric(value.Value, previous.Output.Unit, max, now);
 		var history = previous.History.Count < this.historyLimit ? previous.History.Append(metric) : previous.History.Skip(1).Append(metric);
 		var unchanged = previous.Freshness == Freshness.Fresh && previous.Latest is not null && previous.Latest.Value == metric.Value && previous.Latest.Max == metric.Max;
-		var state = new OutputState(previous.Output, Freshness.Fresh, metric, null, [.. history]);
+		var state = new OutputState(previous.Output, Freshness.Fresh, metric, null, [.. history], null, raw);
 		this.outputs[fill.Output] = state;
 		if (!unchanged) {
 			this.Changed?.Invoke(state);
@@ -273,7 +275,7 @@ public sealed class Runner {
 		}
 		var previous = this.outputs[fill.Output];
 		var unchanged = previous.Freshness == Freshness.Fresh && previous.Rows is not null && JsonSerializer.Serialize(previous.Rows) == JsonSerializer.Serialize(rows);
-		var state = previous with { Freshness = Freshness.Fresh, Error = null, Rows = rows };
+		var state = previous with { Freshness = Freshness.Fresh, Error = null, Rows = rows, Raw = raw };
 		this.outputs[fill.Output] = state;
 		if (!unchanged) {
 			this.Changed?.Invoke(state);
@@ -328,12 +330,13 @@ public sealed class Runner {
 		});
 	}
 
-	private void Fail(String output, String error) {
+	private void Fail(String output, String error, String? raw) {
 		var previous = this.outputs[output];
 		if (previous.Freshness == Freshness.Stale && previous.Error == error) {
+			this.outputs[output] = previous with { Raw = raw };
 			return;
 		}
-		var state = previous with { Freshness = Freshness.Stale, Error = error };
+		var state = previous with { Freshness = Freshness.Stale, Error = error, Raw = raw };
 		this.outputs[output] = state;
 		this.Changed?.Invoke(state);
 	}

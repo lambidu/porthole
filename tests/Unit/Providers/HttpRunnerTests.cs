@@ -39,6 +39,7 @@ public sealed class HttpRunnerTests : IAsyncLifetime {
 		Assert.Equal("running", state.Rows[0]["state"]);
 		Assert.Equal("solo", state.Rows[1]["name"]);
 		Assert.Null(state.Rows[1]["project"]);
+		Assert.Contains("\"Names\": [\"/blog\"]", state.Raw);
 	}
 
 	/// <summary>

@@ -22,4 +22,7 @@ namespace Porthole.Engine.Providers;
 /// <param name="Rows">
 /// A Table's latest rows, each a value per column, or null before the first fetch.
 /// </param>
-public sealed record OutputState(Output Output, Freshness Freshness, Metric? Latest, String? Error, IReadOnlyList<Metric> History, IReadOnlyList<IReadOnlyDictionary<String, Object?>>? Rows = null);
+/// <param name="Raw">
+/// The text the latest value or error was read from, or null before the first fetch or when the fetch itself failed.
+/// </param>
+public sealed record OutputState(Output Output, Freshness Freshness, Metric? Latest, String? Error, IReadOnlyList<Metric> History, IReadOnlyList<IReadOnlyDictionary<String, Object?>>? Rows = null, String? Raw = null);

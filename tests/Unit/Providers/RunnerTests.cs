@@ -63,6 +63,32 @@ public sealed class RunnerTests : IDisposable {
 	}
 
 	/// <summary>
+	/// The text an output was read from is kept, even before a rate has a value, so the Admin can show it.
+	/// </summary>
+	[Fact]
+	public async Task Fetch_File_KeepsRaw() {
+		var runner = this.FileRunner("cpu  100 0 50 850");
+
+		await runner.Fetch(RunnerTests.Start);
+
+		Assert.Equal("cpu  100 0 50 850", runner.Outputs["total"].Raw);
+	}
+
+	/// <summary>
+	/// When the text does not fit the fill, the error comes with the text, so the author sees why.
+	/// </summary>
+	[Fact]
+	public async Task Fetch_NoMatch_KeepsRawWithError() {
+		var runner = this.FileRunner("nothing here");
+
+		await runner.Fetch(RunnerTests.Start);
+
+		var output = runner.Outputs["total"];
+		Assert.StartsWith("The pattern did not match", output.Error);
+		Assert.Equal("nothing here", output.Raw);
+	}
+
+	/// <summary>
 	/// A failed fetch keeps the last value, marks it stale and carries the error, so the Display shows what it
 	/// last knew rather than going blank.
 	/// </summary>
