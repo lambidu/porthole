@@ -2,7 +2,7 @@
 
 What is built and what is next. The design behind every line is in `SPEC.md`.
 
-- [ ] Porthole (Goals: 0/16, Tasks: 0/67, Done: 0%)
+- [ ] Porthole (Goals: 0/16, Tasks: 0/71, Done: 0%)
   - [ ] The repository is ready to work in
     - [ ] `main` has the first commit: spec, roadmap, editor and git settings
     - [ ] `dev` exists and work branches start from it
@@ -41,6 +41,10 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
     - [ ] Actions run from a placement's action param, with arguments resolved on the server
     - [ ] Destructive actions wait for a second tap within about 3 s, unless the placement turns that off
     - [ ] The Docker provider lists containers and starts, stops and restarts them
+    - [ ] Standalone containers sit at the top of the list
+    - [ ] A project is pinned from its menu, and pinned projects follow Standalone
+    - [ ] Docker's total CPU and memory show above the container list
+    - [ ] Each container row shows its CPU and memory as a faint chart behind it
   - [ ] Porthole runs on its own
     - [ ] A systemd user service starts the server, with its tool path from the settings
     - [ ] Every device that connects gets its `adb reverse`, with no udev rule
