@@ -19,6 +19,16 @@ Thanks for helping. Porthole is small and opinionated, so a few rules keep it re
   reviews.
 - Keep a pull request to one change. Fill in the checklist in the template.
 
+## Releases
+
+- Every merge into `dev` publishes a preview, such as `v0.2.0-preview.14`, on the
+  [releases page](https://github.com/lambidu/porthole/releases).
+- Every merge into `main` publishes the release named by `VersionPrefix` in
+  `Directory.Build.props`, following [semantic versioning](https://semver.org/). The pull request
+  from `dev` to `main` raises it: the patch number for fixes, the minor number for new features,
+  the major number for changes that break existing definitions. CI refuses a pull request into
+  `main` whose version is already released.
+
 ## Commits
 
 Write `type (scope): what is now true`, for example

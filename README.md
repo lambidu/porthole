@@ -150,19 +150,31 @@ Admin addresses, the data folder, extra folders to look for tools in, and the la
 
 ### Running it as a service
 
-On Linux, a systemd user service starts Porthole when you log in and restarts it if it stops:
+On Linux, a systemd user service starts Porthole when you log in and restarts it if it stops.
+Take a build from the [releases page](https://github.com/lambidu/porthole/releases), which needs
+the [ASP.NET Core 10 runtime](https://dotnet.microsoft.com/download), or publish one yourself:
 
 ```sh
+# from a release
+mkdir -p ~/.local/share/porthole/app
+tar xzf porthole-<version>.tar.gz -C ~/.local/share/porthole/app --strip-components=1
+# or from the source
 dotnet publish src/Porthole -c Release -o ~/.local/share/porthole/app
+```
+
+Then install and start the service:
+
+```sh
 mkdir -p ~/.config/systemd/user
 cp ~/.local/share/porthole/app/porthole.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now porthole
 ```
 
-The service keeps its data folder in `~/.local/share/porthole/data`, so publishing an update
-replaces the app and keeps your layouts and devices. To update, publish again and run
-`systemctl --user restart porthole`. To start it at boot rather than at login, run
+The service keeps its data folder in `~/.local/share/porthole/data`, so an update replaces the
+app and keeps your layouts and devices. To update, unpack or publish again and run
+`systemctl --user restart porthole`. Releases follow semantic versioning; previews of what is on
+`dev` are published as pre-releases. To start it at boot rather than at login, run
 `loginctl enable-linger`.
 
 A service does not get your desktop's `PATH`. If `adb`, `nvidia-smi` or `docker` live
