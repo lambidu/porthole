@@ -2,54 +2,54 @@
 
 What is built and what is next. The design behind every line is in `SPEC.md`.
 
-- [ ] Porthole (Goals: 0/17, Tasks: 0/78, Done: 0%)
-  - [ ] The repository is ready to work in
-    - [ ] `main` has the first commit: spec, roadmap, editor and git settings
-    - [ ] `dev` exists and work branches start from it
-  - [ ] The device is proven to run the Display
-    - [ ] A bare Blazor Server page with a counter that ticks every second is served on 5090
-    - [ ] It runs in the device's WebView over `adb reverse`, and updates live
-    - [ ] The minimum WebView version is written into `SPEC.md`
+- [ ] Porthole (Goals: 2/17, Tasks: 26/78, Done: 33%)
+  - [x] The repository is ready to work in
+    - [x] `main` has the first commit: spec, roadmap, editor and git settings
+    - [x] `dev` exists and work branches start from it
+  - [x] The device is proven to run the Display
+    - [x] A bare Blazor Server page with a counter that ticks every second is served on 5090
+    - [x] It runs in the device's WebView over `adb reverse`, and updates live
+    - [x] The minimum WebView version is written into `SPEC.md`
   - [ ] The PC's CPU, RAM, GPU and temperatures show on the Display
-    - [ ] The solution builds: `src/Porthole.slnx`, shared build and package settings, a host and test projects
-    - [ ] The host serves the Display and the Admin on their configured addresses, each checking `Host` and `Origin`
+    - [x] The solution builds: `src/Porthole.slnx`, shared build and package settings, a host and test projects
+    - [x] The host serves the Display and the Admin on their configured addresses, each checking `Host` and `Origin`
     - [ ] The Display and the Admin can share one host and port under different paths
-    - [ ] The definition store loads, validates and watches definition files, and keeps the last good version of each
-    - [ ] Expressions evaluate paths, operators and the first functions, and reach nothing else
-    - [ ] The provider host runs `file` and `command` implementations on their interval, picked by OS and required tools
-    - [ ] Metric outputs carry their value, waiting, fresh or stale state, and history
+    - [x] The definition store loads, validates and watches definition files, and keeps the last good version of each
+    - [x] Expressions evaluate paths, operators and the first functions, and reach nothing else
+    - [x] The provider host runs `file` and `command` implementations on their interval, picked by OS and required tools
+    - [x] Metric outputs carry their value, waiting, fresh or stale state, and history
     - [ ] Linux providers report CPU, RAM, load, GPU load and VRAM, and temperatures
-    - [ ] The kit registry exposes only the allowed components and parameters
-    - [ ] Widgets render from their definition files, with engine elements and named fragments
-    - [ ] The Display draws a layout's grid, re-renders each placement at most once per refresh interval, and reloads itself after a restart
+    - [x] The kit registry exposes only the allowed components and parameters
+    - [x] Widgets render from their definition files, with engine elements and named fragments
+    - [x] The Display draws a layout's grid, re-renders each placement at most once per refresh interval, and reloads itself after a restart
     - [ ] A default theme is compiled at startup and served as CSS
-    - [ ] A hand-written layout shows the system widgets, checked in Playwright
+    - [x] A hand-written layout shows the system widgets, checked in Playwright
   - [ ] Layouts are edited in the Admin
-    - [ ] The Admin has a page each for the layout, devices, definitions and approvals, reached from a sidebar
+    - [x] The Admin has a page each for the layout, devices, definitions and approvals, reached from a sidebar
     - [ ] The active layout is chosen in the Admin and the Display follows it live
     - [ ] Placements are added, removed, dragged and resized one cell at a time
     - [ ] Each param is edited with an editor for its type
     - [ ] The layout's theme is picked in the Admin, and every Display follows it live
-    - [ ] Saving writes the layout file and the Display updates within one refresh interval
+    - [x] Saving writes the layout file and the Display updates within one refresh interval
     - [ ] A file changed on disk while the Admin has unsaved edits is shown, not merged
-    - [ ] Every definition shows its raw data, extracted data or error
+    - [x] Every definition shows its raw data, extracted data or error
     - [ ] Providers that fill in another's params are created in the Admin
-    - [ ] Definitions that run commands or write actions wait for approval, tied to their content hash
+    - [x] Definitions that run commands or write actions wait for approval, tied to their content hash
     - [ ] History's default, cap and per-output override are settings, set from measurements
   - [ ] Docker's containers are shown and controlled
-    - [ ] Decided: what the Docker widgets show and which actions they offer
+    - [x] Decided: what the Docker widgets show and which actions they offer
     - [ ] `http` implementations reach a URL, a Unix socket or a Windows named pipe
     - [ ] Table outputs carry their declared columns, and widgets can require some
-    - [ ] Actions run from a placement's action param, with arguments resolved on the server
+    - [x] Actions run from a placement's action param, with arguments resolved on the server
     - [ ] Destructive actions wait for a second tap within about 3 s, unless the placement turns that off
-    - [ ] The Docker provider lists containers and starts, stops and restarts them
-    - [ ] Standalone containers sit at the top of the list
-    - [ ] A project is pinned from its menu, and pinned projects follow Standalone
+    - [x] The Docker provider lists containers and starts, stops and restarts them
+    - [x] Standalone containers sit at the top of the list
+    - [x] A project is pinned from its menu, and pinned projects follow Standalone
     - [ ] Docker's total CPU and memory show above the container list
     - [ ] Each container row shows its CPU and memory as a faint chart behind it
   - [ ] Porthole runs on its own
-    - [ ] A systemd user service starts the server, with its tool path from the settings
-    - [ ] Every device that connects gets its `adb reverse`, with no udev rule
+    - [x] A systemd user service starts the server, with its tool path from the settings
+    - [x] Every device that connects gets its `adb reverse`, with no udev rule
     - [ ] The Admin lists devices; each is named and given a layout, served on a port of its own
   - [ ] The device boots straight into the Display
     - [ ] The APK is a full-screen WebView: screen kept on, immersive, registered as the HOME app
