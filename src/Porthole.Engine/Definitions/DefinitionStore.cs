@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Porthole.Engine.Layouts;
 using Porthole.Engine.Providers;
 using Porthole.Engine.Widgets;
@@ -115,6 +116,49 @@ public sealed class DefinitionStore : IDisposable {
 			this.Schedule(renamed.FullPath);
 		};
 		this.watcher.EnableRaisingEvents = true;
+	}
+
+	/// <summary>
+	/// Writes new cells for a layout's placements into its file, and loads it. Everything else in the file stays as it
+	/// was written.
+	/// </summary>
+	/// <param name="layout">
+	/// The layout's name.
+	/// </param>
+	/// <param name="placements">
+	/// Its placements in the file's order, each with its new cells.
+	/// </param>
+	/// <exception cref="DefinitionException">
+	/// A placement no longer fits the grid; the file is left as it was.
+	/// </exception>
+	public void Arrange(String layout, IReadOnlyList<Placement> placements) {
+		ArgumentNullException.ThrowIfNull(layout);
+		ArgumentNullException.ThrowIfNull(placements);
+
+		String file;
+		lock (this.gate) {
+			file = this.namesByFile.First((entry) => {
+				return entry.Value == layout && Path.GetFileName(Path.GetDirectoryName(entry.Key)) == "layouts";
+			}).Key;
+		}
+		var document = XDocument.Load(file, LoadOptions.PreserveWhitespace);
+		var elements = document.Root!.Elements("Placement").ToList();
+		if (elements.Count != placements.Count) {
+			throw new ArgumentException($"The layout has {elements.Count} placements, not {placements.Count}.", nameof(placements));
+		}
+		for (var index = 0; index < elements.Count; index++) {
+			elements[index].SetAttributeValue("x", placements[index].X);
+			elements[index].SetAttributeValue("y", placements[index].Y);
+			elements[index].SetAttributeValue("w", placements[index].W);
+			elements[index].SetAttributeValue("h", placements[index].H);
+		}
+		var xml = document.ToString(SaveOptions.DisableFormatting);
+		Layout.Parse(xml, file);
+		// A temporary file the watcher ignores, then a rename, so a crash never leaves half a layout behind.
+		var temporary = file + ".tmp";
+		File.WriteAllText(temporary, xml);
+		File.Move(temporary, file, true);
+		this.Reload(file, true);
 	}
 
 	/// <inheritdoc />

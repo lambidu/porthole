@@ -65,7 +65,10 @@ public sealed class Server : IAsyncDisposable {
 			services.AddSingleton(views);
 			services.AddSingleton(new DisplayOptions { Layout = settings.Layout });
 		}
-		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, Share));
+		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, (services) => {
+			Share(services);
+			services.AddSingleton<LayoutDraft>();
+		}));
 		await server.display.StartAsync().ConfigureAwait(false);
 		await server.admin.StartAsync().ConfigureAwait(false);
 		server.DisplayUrl = Server.BoundUrl(server.display, settings.Display);

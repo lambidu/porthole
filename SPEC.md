@@ -93,6 +93,7 @@ The code, the definition files and the UI use these names, and only these.
 | Approval | the owner's consent to a definition that runs commands or write actions, tied to its content |
 | Display | the page the device shows: one layout, full screen; port 5090 by default |
 | Admin | the page on the PC where layouts are edited and definitions are tried out; port 5091 by default |
+| Draft | the moves and resizes made in the Admin and not yet saved to the layout's file |
 | View state | what was changed on a placement from the Display and is kept on the PC, such as its pins |
 | Device | an Android device that shows the Display over adb, known by its serial, named in the Admin, with a layout of its own |
 

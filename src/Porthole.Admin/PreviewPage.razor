@@ -1,0 +1,23 @@
+@page "/preview"
+@namespace Porthole.Admin
+@using Porthole.Display
+@using Porthole.Engine.Layouts
+
+<PageTitle>Porthole</PageTitle>
+
+<main data-ui="preview">
+	@if (this.Layout is Layout shown)
+	{
+		<link rel="stylesheet" href="themes/@(this.ThemeName).css?v=@this.ThemeVersion" />
+		<div class="layout" @ref="this.grid" data-columns="@shown.Columns" data-rows="@shown.Rows" style="grid-template-columns: repeat(@shown.Columns, 1fr); grid-template-rows: repeat(@shown.Rows, 1fr)">
+			@for (var index = 0; index < this.Placements.Count; index++)
+			{
+				var placement = this.Placements[index];
+				<PlacementView @key="placement" Placement="placement" Refresh="shown.Refresh" />
+				<div class="admin-frame" data-index="@index" style="grid-column: @(placement.X + 1) / span @placement.W; grid-row: @(placement.Y + 1) / span @placement.H" data-x="@placement.X" data-y="@placement.Y" data-w="@placement.W" data-h="@placement.H">
+					<span class="admin-resize"></span>
+				</div>
+			}
+		</div>
+	}
+</main>

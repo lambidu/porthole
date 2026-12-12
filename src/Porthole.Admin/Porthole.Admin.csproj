@@ -4,4 +4,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Porthole.Engine\Porthole.Engine.csproj" />
+    <ProjectReference Include="..\Porthole.Display\Porthole.Display.csproj" />
+  </ItemGroup>
+
 </Project>

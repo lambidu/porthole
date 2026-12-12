@@ -1,5 +1,6 @@
 using Blazorify.Bootstrap;
 using Porthole.Engine.Definitions;
+using Placement = Porthole.Engine.Layouts.Placement;
 using Porthole.Engine.Widgets;
 
 namespace Porthole.Tests.Unit.Definitions;
@@ -120,6 +121,53 @@ public sealed class DefinitionStoreTests : IDisposable {
 
 			await changed.WaitAsync(TimeSpan.FromSeconds(5));
 			Assert.False(store.Providers.ContainsKey("cpu"));
+		}
+	}
+
+	/// <summary>
+	/// Arranging a layout writes each placement's new cells into its file and loads it, and leaves everything else in
+	/// the file as it was written by hand.
+	/// </summary>
+	[Fact]
+	public void Arrange_MovedPlacement_IsWrittenAndLoaded() {
+		this.Write("layouts/main.xml", """
+			<Layout name="main" columns="4" rows="4">
+				<!-- kept -->
+				<Placement widget="number" output="cpu.value" x="0" y="0" w="1" h="1">
+					<Setting name="title">CPU</Setting>
+				</Placement>
+			</Layout>
+			""");
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
+			store.Load();
+			var placement = store.Layouts["main"].Placements[0];
+
+			store.Arrange("main", [new Placement { Widget = placement.Widget, Provider = placement.Provider, Output = placement.Output, X = 2, Y = 1, W = 2, H = 3, Settings = placement.Settings }]);
+
+			var moved = store.Layouts["main"].Placements[0];
+			Assert.Equal((2, 1, 2, 3), (moved.X, moved.Y, moved.W, moved.H));
+			var file = File.ReadAllText(Path.Combine(this.folder, "layouts", "main.xml"));
+			Assert.Contains("<!-- kept -->", file);
+			Assert.Contains("<Setting name=\"title\">CPU</Setting>", file);
+			Assert.Contains("x=\"2\" y=\"1\" w=\"2\" h=\"3\"", file);
+		}
+	}
+
+	/// <summary>
+	/// A placement arranged off the grid is refused, and the file stays as it was.
+	/// </summary>
+	[Fact]
+	public void Arrange_OffTheGrid_IsRefusedAndTheFileKept() {
+		var layout = """<Layout name="main" columns="4" rows="4"><Placement widget="number" output="cpu.value" x="0" y="0" w="1" h="1" /></Layout>""";
+		this.Write("layouts/main.xml", layout);
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
+			store.Load();
+			var placement = store.Layouts["main"].Placements[0];
+
+			Assert.Throws<DefinitionException>(() => {
+				store.Arrange("main", [new Placement { Widget = placement.Widget, Provider = placement.Provider, Output = placement.Output, X = 3, Y = 0, W = 2, H = 1, Settings = placement.Settings }]);
+			});
+			Assert.Equal(layout, File.ReadAllText(Path.Combine(this.folder, "layouts", "main.xml")));
 		}
 	}
 

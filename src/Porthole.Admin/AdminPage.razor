@@ -1,6 +1,32 @@
 @page "/"
 @namespace Porthole.Admin
+@using Blazorify.Bootstrap
+@using Porthole.Engine.Layouts
 
-<PageTitle>Porthole</PageTitle>
+<PageTitle>Layout · Porthole</PageTitle>
 
-<main data-ui="admin"></main>
+<main data-ui="admin" class="container aw-page-shell">
+	<link rel="stylesheet" href="themes/admin.css?v=@this.ThemeVersion" />
+	<div class="aw-page-shell-toolbar">
+		<div class="aw-page-shell-title">
+			<h1>
+				Layout
+				<span class="d-inline-block ms-2 p-1 align-middle rounded-circle bg-warning @(this.Unsaved ? "" : "invisible")" role="img" aria-label="Unsaved changes"></span>
+			</h1>
+			<p class="aw-page-shell-crumb">@this.Status</p>
+		</div>
+		@if (this.Layout is not null)
+		{
+			<div class="aw-page-shell-actions">
+				<BuiButton Variant="Variant.Secondary" Disabled="!this.Unsaved" OnClick="this.Discard">Discard changes</BuiButton>
+				<BuiButton Variant="Variant.Primary" Disabled="!this.Unsaved" OnClick="this.Save">Save layout</BuiButton>
+			</div>
+		}
+	</div>
+	@if (this.Layout is Layout shown)
+	{
+		<div class="card aw-content-slot admin-device">
+			<iframe class="admin-preview" src="preview" title="@shown.Name as the device shows it"></iframe>
+		</div>
+	}
+</main>
