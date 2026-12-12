@@ -12,8 +12,8 @@ This file covers what we build, what we leave out, and in what order. Anything m
 - **The device:** any Android device (API 23 or later) connected to the PC by USB with adb
   enabled. adb over USB is the only transport.
   - Assume the device is old and weak. Its WebView must run Blazor Server's script (a WebSocket
-    and modern JavaScript). Step 0 of the first version establishes the minimum WebView
-    version.
+    and modern JavaScript). Android System WebView 95 is proven to keep a live circuit, ticks and
+    taps both ways; older versions are untested.
   - Assume it is offline: no Wi-Fi, and nothing reachable but the one forwarded port. Its
     own clock is not trusted.
   - Assume it is always on USB power, which may not fully keep up with the screen.
