@@ -96,6 +96,7 @@ The code, the definition files and the UI use these names, and only these.
 | Draft | the moves and resizes made in the Admin and not yet saved to the layout's file |
 | View state | what was changed on a placement from the Display and is kept on the PC, such as its pins |
 | Device | an Android device that shows the Display over adb, known by its serial, named in the Admin, with a layout of its own |
+| Screen | the area the Display has to draw in, in CSS pixels, as the device's browser measures it |
 
 ### Storage
 
@@ -383,6 +384,10 @@ what can reach what.
   sidebar.
 - **It edits layouts:** it places, moves and resizes widgets, binds each to an output, fills in
   its settings, and previews the result as the Display will show it.
+- **The preview draws at the device's screen and scales to fit the editor.** The Display
+  reports its screen to the server when it loads and when it changes, so text and spacing wrap
+  in the preview as they do on the device. Until a Display has reported, the preview draws at
+  1280×800.
 - **A gallery beside the layout lists the installed widgets.** A widget is dragged from it onto
   free cells and then bound to an output; only outputs whose shape the widget accepts are
   offered.

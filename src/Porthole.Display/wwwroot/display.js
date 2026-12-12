@@ -37,3 +37,20 @@ document.getElementById('components-reconnect-modal').addEventListener('componen
 	}
 	offline.hidden = event.detail.state === 'hide' && !lost;
 });
+
+// The Admin's preview draws at the size the device really gives the page, which its pixel density makes smaller than
+// its pixels.
+const report = async () => {
+	try {
+		await fetch('screen', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ width: innerWidth, height: innerHeight }),
+		});
+	} catch (ex) {
+		console.error('[display] screen not reported', ex);
+	}
+};
+
+report();
+addEventListener('resize', report);
