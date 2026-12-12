@@ -99,6 +99,40 @@ public sealed class ProviderHost : IAsyncDisposable {
 		return subscription;
 	}
 
+	/// <summary>
+	/// Runs an action of a running provider, then fetches at once so subscribers see its effect.
+	/// </summary>
+	/// <param name="provider">
+	/// The provider's name.
+	/// </param>
+	/// <param name="action">
+	/// The action's name.
+	/// </param>
+	/// <param name="arguments">
+	/// Its arguments, by param name.
+	/// </param>
+	/// <returns>
+	/// A task that completes when the action has run.
+	/// </returns>
+	/// <exception cref="InvalidOperationException">
+	/// The provider is not running, or the action failed.
+	/// </exception>
+	public async Task Run(String provider, String action, IReadOnlyDictionary<String, String> arguments) {
+		ArgumentNullException.ThrowIfNull(provider);
+		ArgumentNullException.ThrowIfNull(action);
+		ArgumentNullException.ThrowIfNull(arguments);
+
+		Runner? runner;
+		lock (this.gate) {
+			runner = this.running.GetValueOrDefault(provider)?.Runner;
+		}
+		if (runner is null) {
+			throw new InvalidOperationException($"'{provider}' is not running.");
+		}
+		await runner.RunAction(action, arguments).ConfigureAwait(false);
+		await runner.Fetch(DateTimeOffset.Now).ConfigureAwait(false);
+	}
+
 	/// <inheritdoc />
 	public async ValueTask DisposeAsync() {
 		this.store.Changed -= this.OnDefinitionsChanged;

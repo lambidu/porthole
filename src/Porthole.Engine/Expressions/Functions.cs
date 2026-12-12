@@ -67,10 +67,16 @@ internal static class Functions {
 					return text is null ? null : Values.Text(text, null).Trim(Values.Text(arguments[1](scope), null).ToCharArray());
 				};
 			case "count":
-				Functions.Count(name, arguments, 3, 3, position);
+				Functions.Count(name, arguments, 1, 3, position);
+				if (arguments.Count == 2) {
+					throw new ExpressionException("count takes a list, or a list, a field and a value.", position);
+				}
 				return (scope) => {
 					if (arguments[0](scope) is not IEnumerable<Object?> rows) {
 						return 0.0;
+					}
+					if (arguments.Count == 1) {
+						return (Double)rows.Count();
 					}
 					var field = Values.Text(arguments[1](scope), null);
 					var value = arguments[2](scope);

@@ -3,6 +3,7 @@ using Porthole.Engine.Definitions;
 using Porthole.Engine.Expressions;
 using Porthole.Engine.Layouts;
 using Porthole.Engine.Providers;
+using Porthole.Engine.Widgets;
 
 namespace Porthole.Display;
 
@@ -14,6 +15,9 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 	private readonly DefinitionStore store;
 	private readonly ProviderHost host;
 	private readonly Lock gate = new Lock();
+	private readonly WidgetContext context;
+	private String? result;
+	private DateTimeOffset resultUntil;
 	private IDisposable? subscription;
 	private (String Provider, String Output)? subscribed;
 	private OutputState? state;
@@ -32,6 +36,7 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 	public PlacementView(DefinitionStore store, ProviderHost host) {
 		this.store = store;
 		this.host = host;
+		this.context = new WidgetContext(this) { Run = this.RunAction };
 	}
 
 	/// <summary>
@@ -73,7 +78,22 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 			if (output.Shape != widget.Accepts) {
 				return $"'{widget.Name}' shows a {widget.Accepts}, and '{this.Placement.Provider}.{this.Placement.Output}' is a {output.Shape}.";
 			}
-			return this.state?.Latest is null ? this.state?.Error : null;
+			return this.HasValue ? null : this.state?.Error;
+		}
+	}
+
+	/// <summary>
+	/// How the last action went, shown briefly under the widget, or null.
+	/// </summary>
+	public String? Result {
+		get {
+			return DateTimeOffset.UtcNow < this.resultUntil ? this.result : null;
+		}
+	}
+
+	private Boolean HasValue {
+		get {
+			return this.state?.Latest is not null || this.state?.Rows is not null;
 		}
 	}
 
@@ -82,10 +102,10 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 	/// </summary>
 	public RenderFragment? Content {
 		get {
-			var latest = this.state?.Latest;
-			if (latest is null) {
+			if (!this.HasValue) {
 				return null;
 			}
+			var latest = this.state!.Latest;
 			var widget = this.store.Widgets[this.Placement.Widget];
 			var settings = widget.Params.ToDictionary((param) => {
 				return param.Name;
@@ -93,14 +113,15 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 				return (Object?)this.Placement.Settings.GetValueOrDefault(param.Name, param.Default);
 			});
 			var scope = new Scope();
-			scope.Values["value"] = latest.Value;
-			scope.Values["unit"] = latest.Unit;
-			scope.Values["max"] = latest.Max;
-			scope.Values["history"] = this.state!.History.Select((metric) => {
+			scope.Values["value"] = latest?.Value;
+			scope.Values["unit"] = latest?.Unit;
+			scope.Values["max"] = latest?.Max;
+			scope.Values["history"] = this.state.History.Select((metric) => {
 				return (Object?)metric.Value;
 			}).ToList();
+			scope.Values["rows"] = this.state.Rows;
 			scope.Values["settings"] = settings;
-			return widget.Render(scope);
+			return widget.Render(scope, this.context);
 		}
 	}
 
@@ -130,6 +151,41 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 		lock (this.gate) {
 			this.drawn = DateTimeOffset.UtcNow;
 		}
+	}
+
+	private async Task RunAction(ActionCall call, IReadOnlyDictionary<String, String> arguments, String key) {
+		var declared = call.Provider == this.Placement.Provider
+			? this.store.Providers.GetValueOrDefault(call.Provider)?.Actions.FirstOrDefault((action) => {
+				return action.Name == call.Action;
+			})
+			: null;
+		if (declared is null) {
+			this.Show($"'{call.Provider}.{call.Action}' is not an action of '{this.Placement.Provider}'.");
+			return;
+		}
+		if (!this.context.Tap(key, declared.Destructive, DateTimeOffset.UtcNow)) {
+			// Redraws once the confirmation has run out, so the button shows its own content again.
+			_ = Task.Delay(TimeSpan.FromSeconds(3.1)).ContinueWith((delay) => {
+				return this.InvokeAsync(this.StateHasChanged);
+			}, TaskScheduler.Default);
+			return;
+		}
+		this.Show($"{call.Action}…");
+		await this.InvokeAsync(this.StateHasChanged);
+		try {
+			await this.host.Run(call.Provider, call.Action, arguments);
+			this.Show($"{call.Action}: done");
+		} catch (InvalidOperationException error) {
+			this.Show(error.Message);
+		}
+	}
+
+	private void Show(String message) {
+		this.result = message;
+		this.resultUntil = DateTimeOffset.UtcNow.AddSeconds(4);
+		_ = Task.Delay(TimeSpan.FromSeconds(4.1)).ContinueWith((delay) => {
+			return this.InvokeAsync(this.StateHasChanged);
+		}, TaskScheduler.Default);
 	}
 
 	private void OnChanged(OutputState changed) {

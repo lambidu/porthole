@@ -19,4 +19,12 @@
   <Placement widget="metric" output="gpu.temp" x="0" y="15" w="6" h="3">
     <Setting name="title">GPU temperature</Setting>
   </Placement>
+  <Placement widget="container-groups" output="docker.containers" x="6" y="0" w="18" h="18">
+    <Setting name="start">docker.start(container: row.id)</Setting>
+    <Setting name="stop">docker.stop(container: row.id)</Setting>
+    <Setting name="restart">docker.restart(container: row.id)</Setting>
+    <Setting name="startGroup">docker.start-project(project: group.key)</Setting>
+    <Setting name="stopGroup">docker.stop-project(project: group.key)</Setting>
+    <Setting name="restartGroup">docker.restart-project(project: group.key)</Setting>
+  </Placement>
 </Layout>

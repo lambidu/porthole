@@ -1,0 +1,46 @@
+<Widget name="container-groups" accepts="Table">
+  <p:Param name="title" type="text" default="Containers" />
+  <p:Param name="start" type="action" />
+  <p:Param name="stop" type="action" />
+  <p:Param name="restart" type="action" />
+  <p:Param name="startGroup" type="action" />
+  <p:Param name="stopGroup" type="action" />
+  <p:Param name="restartGroup" type="action" />
+  <BuiCard Class="h-100 d-flex flex-column">
+    <BuiCardHeader Class="d-flex justify-content-between align-items-center">
+      <BuiText Class="mb-0">{settings.title}</BuiText>
+      <BuiText Class="mb-0 small text-body-secondary">{count(rows, 'state', 'running')} / {count(rows)} running</BuiText>
+    </BuiCardHeader>
+    <BuiCardBody Class="overflow-auto p-0">
+      <BuiList Class="list-group-flush">
+        <p:Group in="rows" by="row.project ?? '(standalone)'" as="group">
+          <BuiListItem Class="d-flex align-items-center gap-2 py-1">
+            <BuiButton Class="text-start flex-grow-1 border-0 px-0 text-truncate fw-semibold" OnClick="{toggle(group.key)}">{group.open ? '▾' : '▸'} {group.key}</BuiButton>
+            <BuiBadge Variant="{count(group.rows, 'state', 'running') == group.count ? 'Success' : (count(group.rows, 'state', 'running') == 0 ? 'Secondary' : 'Warning')}">{count(group.rows, 'state', 'running')} / {group.count}</BuiBadge>
+            <p:If test="group.key != '(standalone)'">
+              <BuiButton Size="Small" Outline="true" Variant="Success" OnClick="{settings.startGroup}">&#x25B6;&#xFE0E;</BuiButton>
+              <BuiButton Size="Small" Outline="true" Variant="Danger" OnClick="{settings.stopGroup}">■</BuiButton>
+              <BuiButton Size="Small" Outline="true" Variant="Secondary" OnClick="{settings.restartGroup}">↻</BuiButton>
+            </p:If>
+          </BuiListItem>
+          <p:If test="group.open">
+            <p:Each in="group.rows" as="row">
+              <BuiListItem Class="d-flex align-items-center gap-2 py-1 ps-4">
+                <BuiText Class="{row.state == 'running' ? 'mb-0 text-success' : 'mb-0 text-secondary'}">●</BuiText>
+                <BuiText Class="mb-0 flex-grow-1 text-truncate">{row.name}</BuiText>
+                <BuiText Class="mb-0 small text-body-secondary text-nowrap">{row.status}</BuiText>
+                <p:If test="row.state != 'running'">
+                  <BuiButton Size="Small" Outline="true" Variant="Success" OnClick="{settings.start}">&#x25B6;&#xFE0E;</BuiButton>
+                </p:If>
+                <p:If test="row.state == 'running'">
+                  <BuiButton Size="Small" Outline="true" Variant="Danger" OnClick="{settings.stop}">■</BuiButton>
+                  <BuiButton Size="Small" Outline="true" Variant="Secondary" OnClick="{settings.restart}">↻</BuiButton>
+                </p:If>
+              </BuiListItem>
+            </p:Each>
+          </p:If>
+        </p:Group>
+      </BuiList>
+    </BuiCardBody>
+  </BuiCard>
+</Widget>

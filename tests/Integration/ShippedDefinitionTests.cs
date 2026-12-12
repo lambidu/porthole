@@ -22,8 +22,8 @@ public sealed class ShippedDefinitionTests {
 		store.Load();
 
 		Assert.Empty(store.Errors);
-		Assert.Equal(["cpu", "gpu", "load", "memory"], store.Providers.Keys.Order());
-		Assert.Equal(["metric"], store.Widgets.Keys);
+		Assert.Equal(["cpu", "docker", "gpu", "load", "memory"], store.Providers.Keys.Order());
+		Assert.Equal(["container-groups", "metric"], store.Widgets.Keys.Order());
 		Assert.Equal(["main"], store.Layouts.Keys);
 	}
 

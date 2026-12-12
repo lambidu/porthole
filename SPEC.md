@@ -199,7 +199,8 @@ is safe to evaluate over data fetched from anywhere.
   - `a ?? b`, a fallback when a value is missing.
   - `trim(text, chars)`, to drop characters from both ends, such as the `/` Docker puts before
     a container's name.
-  - `count(list, field, value)`, how many rows have that value, such as running containers.
+  - `count(list)`, how many rows there are, and `count(list, field, value)`, how many have that
+    value, such as running containers.
 - **Some functions may later be restricted** to some places, for example kept out of
   definitions that come from a pack.
 - **Formatting** follows a colon: `{value:0.0}`, `{now:HH:mm}`. It uses the invariant culture

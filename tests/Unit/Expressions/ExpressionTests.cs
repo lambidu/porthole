@@ -182,6 +182,7 @@ public sealed class ExpressionTests {
 
 		Assert.Equal(2.0, Expression.Parse("count(rows, 'state', 'running')").Evaluate(scope));
 		Assert.Equal(0.0, Expression.Parse("count(missing, 'state', 'running')").Evaluate(scope));
+		Assert.Equal(3.0, Expression.Parse("count(rows)").Evaluate(scope));
 	}
 
 	/// <summary>

@@ -17,6 +17,7 @@ main[data-ui="display"] {
 }
 
 .placement {
+	position: relative;
 	min-width: 0;
 	min-height: 0;
 	overflow: hidden;
@@ -24,6 +25,21 @@ main[data-ui="display"] {
 
 .placement[data-state="stale"] {
 	opacity: 0.5;
+}
+
+.placement-result {
+	position: absolute;
+	right: 0.5rem;
+	bottom: 0.5rem;
+	margin: 0;
+	padding: 0.25rem 0.5rem;
+	border-radius: 0.25rem;
+	background: var(--bs-dark-bg-subtle, #222);
+	font-size: 0.8rem;
+}
+
+.placement .overflow-auto {
+	min-height: 0;
 }
 
 .placement-error {
