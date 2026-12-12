@@ -1,0 +1,106 @@
+@page "/definitions/providers/{Name}"
+@namespace Porthole.Admin
+@layout AdminLayout
+@using Blazorify.Bootstrap
+@using Porthole.Engine.Providers
+
+<PageTitle>@this.Name · Porthole</PageTitle>
+
+<main data-ui="admin" class="container-fluid aw-page-shell">
+	<div class="aw-page-shell-toolbar">
+		<div class="aw-page-shell-title">
+			<p class="aw-page-shell-crumb"><a href="definitions">Definitions</a> / Providers</p>
+			<h1>@this.Name</h1>
+			@if (this.Provider is not null)
+			{
+				<p class="aw-page-shell-crumb">@DefinitionsPage.Describe(this.Implementation)@(this.Implementation is null ? "" : $", every {DefinitionsPage.Interval(this.Implementation.Interval)}")</p>
+			}
+		</div>
+	</div>
+	@if (this.Provider is null)
+	{
+		<BuiCard>
+			<BuiCardBody>
+				<p class="mb-3">There is no provider named @this.Name. Its file may have been removed, or it did not load.</p>
+				<a class="btn btn-primary" href="definitions">See every definition</a>
+			</BuiCardBody>
+		</BuiCard>
+	}
+	else
+	{
+		<BuiCard Class="mb-4 aw-table-rows">
+			<BuiCardBody>
+				<h2 class="admin-gallery-title">Outputs</h2>
+				<div role="table" aria-label="outputs" class="aw-table-grid admin-outputs">
+					<div role="rowgroup" class="aw-table-head">
+						<div role="row" class="aw-table-row">
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Output</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Status</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Value</span></div>
+						</div>
+					</div>
+					<div role="rowgroup" class="aw-table-body">
+						@foreach (var output in this.Provider.Outputs)
+						{
+							var state = this.StateOf(output.Name);
+							<div role="row" class="aw-table-row">
+								<div role="cell" class="aw-table-cell">
+									<span class="d-block fw-medium">@output.Name</span>
+									<span class="d-block small text-body-secondary">@output.Shape</span>
+								</div>
+								<div role="cell" class="aw-table-cell">
+									@switch (state?.Freshness)
+									{
+										case Freshness.Fresh:
+											<span class="badge text-bg-success">Fresh</span>
+											break;
+										case Freshness.Stale:
+											<span class="badge text-bg-danger">Failed</span>
+											break;
+										default:
+											<span class="badge text-bg-secondary">Waiting</span>
+											break;
+									}
+								</div>
+								<div role="cell" class="aw-table-cell">
+									@if (state?.Rows is not null)
+									{
+										<span class="d-block">@state.Rows.Count rows</span>
+									}
+									else if (state?.Latest is not null)
+									{
+										<span class="d-block"><span>@state.Latest.Value.ToString("0.##")</span> @state.Latest.Unit</span>
+									}
+									@if (state?.Error is not null)
+									{
+										<span class="d-block small text-danger-emphasis">@state.Error</span>
+									}
+								</div>
+							</div>
+						}
+					</div>
+				</div>
+			</BuiCardBody>
+		</BuiCard>
+		@foreach (var group in this.RawData)
+		{
+			<BuiCard Class="mb-4">
+				<BuiCardBody>
+					<h2 class="admin-gallery-title">Raw data</h2>
+					<p class="small text-body-secondary">What @String.Join(", ", group.Outputs) was read from.</p>
+					<pre class="admin-raw mb-0">@group.Text</pre>
+				</BuiCardBody>
+			</BuiCard>
+		}
+		@foreach (var table in this.Tables)
+		{
+			<BuiCard Class="mb-4">
+				<BuiCardBody>
+					<h2 class="admin-gallery-title">Extracted rows</h2>
+					<p class="small text-body-secondary">What @table.Output gives a widget.</p>
+					<pre class="admin-raw mb-0">@table.Text</pre>
+				</BuiCardBody>
+			</BuiCard>
+		}
+	}
+</main>

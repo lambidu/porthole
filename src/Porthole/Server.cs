@@ -69,6 +69,7 @@ public sealed class Server : IAsyncDisposable {
 		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, (services) => {
 			Share(services);
 			services.AddSingleton<LayoutDraft>();
+			services.AddSingleton(ToolPath.FromEnvironment([]));
 			services.AddSingleton(new Adb(ToolPath.FromEnvironment([])));
 			services.AddSingleton(new DeviceStore(settings.DataFolder));
 		}));

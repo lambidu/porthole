@@ -204,7 +204,7 @@ $card-box-shadow: 0 3px 4px rgba(0, 0, 0, 0.03);
 	border-bottom: 1px solid var(--bs-gray-100);
 }
 
-.aw-table-body .aw-table-row:hover {
+.aw-table-body .aw-table-clickable:hover {
 	background-color: var(--bs-tertiary-bg);
 }
 
@@ -240,6 +240,37 @@ $card-box-shadow: 0 3px 4px rgba(0, 0, 0, 0.03);
 
 .admin-devices {
 	grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1.5fr) minmax(10rem, 1.5fr) minmax(8rem, 1fr) auto;
+}
+
+.admin-errors {
+	grid-template-columns: minmax(12rem, 1fr) auto minmax(16rem, 3fr);
+}
+
+.admin-providers {
+	grid-template-columns: minmax(16rem, 3fr) minmax(10rem, 2fr) minmax(6rem, 1fr) auto;
+}
+
+.admin-widgets {
+	grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1fr) minmax(10rem, 2fr);
+}
+
+.admin-layouts {
+	grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(6rem, 1fr));
+}
+
+.admin-outputs {
+	grid-template-columns: minmax(12rem, 2fr) minmax(6rem, 1fr) minmax(12rem, 3fr);
+}
+
+.admin-raw {
+	max-height: 24rem;
+	padding: 0.8571rem;
+	overflow: auto;
+	font-size: $small-font-size;
+	white-space: pre-wrap;
+	word-break: break-all;
+	background-color: var(--bs-tertiary-bg);
+	border-radius: var(--bs-border-radius);
 }
 
 .btn-ghost {
