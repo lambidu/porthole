@@ -83,7 +83,7 @@ public sealed partial class Widget {
 	/// The data context: the output's fields, <c>settings</c> and <c>now</c>.
 	/// </param>
 	/// <param name="context">
-	/// The placement's open groups and pending action, and where clicks go; null renders without clicks.
+	/// The placement's open groups, pins and pending action, and where clicks go; null renders without clicks.
 	/// </param>
 	/// <returns>
 	/// The rendered widget.
@@ -92,7 +92,7 @@ public sealed partial class Widget {
 		ArgumentNullException.ThrowIfNull(scope);
 
 		if (context is not null) {
-			scope = Widget.With(scope, "open", context.Open);
+			scope = Widget.With(Widget.With(scope, "open", context.Open), "pinned", context.Pinned);
 		}
 		return Widget.Fragment(this.content, scope, context);
 	}
@@ -132,7 +132,13 @@ public sealed partial class Widget {
 			if (element.Name == Reader.Engine + "Each") {
 				read.Add(new EachNode(reader.Expression(element, "in"), reader.Required(element, "as"), Widget.ReadNodes(reader, kit, parameters, element.Nodes())));
 			} else if (element.Name == Reader.Engine + "Group") {
-				read.Add(new GroupNode(reader.Expression(element, "in"), reader.Expression(element, "by"), reader.Required(element, "as"), Widget.ReadNodes(reader, kit, parameters, element.Nodes())));
+				read.Add(new GroupNode(
+					reader.Expression(element, "in"),
+					reader.Expression(element, "by"),
+					reader.Required(element, "as"),
+					reader.Optional(element, "sort") is null ? null : reader.Expression(element, "sort"),
+					Widget.ReadNodes(reader, kit, parameters, element.Nodes())
+				));
 			} else if (element.Name == Reader.Engine + "If") {
 				read.Add(new IfNode(reader.Expression(element, "test"), Widget.ReadNodes(reader, kit, parameters, element.Nodes())));
 			} else if (element.Name.Namespace == Reader.Engine) {
@@ -158,7 +164,10 @@ public sealed partial class Widget {
 						var toggle = Widget.ToggleShape().Match(binding);
 						if (toggle.Success) {
 							try {
-								return new Attribute(parameter, type, null, null) { Toggle = Expression.Parse(toggle.Groups["key"].Value) };
+								return new Attribute(parameter, type, null, null) {
+									Toggle = Expression.Parse(toggle.Groups["key"].Value),
+									Pin = toggle.Groups["verb"].Value == "pin",
+								};
 							} catch (ExpressionException error) {
 								throw reader.Error(attribute, error.Message);
 							}
@@ -236,7 +245,7 @@ public sealed partial class Widget {
 		return System.Convert.ChangeType(number.Value, target, CultureInfo.InvariantCulture);
 	}
 
-	[GeneratedRegex(@"^toggle\((?<key>.+)\)$", RegexOptions.Singleline)]
+	[GeneratedRegex(@"^(?<verb>toggle|pin)\((?<key>.+)\)$", RegexOptions.Singleline)]
 	private static partial Regex ToggleShape();
 
 	[GeneratedRegex(@"^settings\.(?<name>\w+)$")]
@@ -265,7 +274,7 @@ public sealed partial class Widget {
 		}
 	}
 
-	private sealed class GroupNode(Expression items, Expression by, String name, Node[] children) : Node {
+	private sealed class GroupNode(Expression items, Expression by, String name, Expression? sort, Node[] children) : Node {
 		public override void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context) {
 			if (items.Evaluate(scope) is not IEnumerable list || list is String) {
 				return;
@@ -279,17 +288,26 @@ public sealed partial class Widget {
 				}
 				rows.Add(row);
 			}
-			foreach (var (key, rows) in groups.OrderBy((group) => {
-				return group.Key;
-			}, StringComparer.OrdinalIgnoreCase)) {
+			var ordered = groups.Select((entry) => {
 				var group = new Dictionary<String, Object?> {
-					["key"] = key,
-					["rows"] = rows,
-					["count"] = (Double)rows.Count,
-					["open"] = context?.IsOpen(key) ?? false,
+					["key"] = entry.Key,
+					["rows"] = entry.Value,
+					["count"] = (Double)entry.Value.Count,
+					["open"] = context?.IsOpen(entry.Key) ?? false,
 				};
+				return (Key: entry.Key, Group: group, Sort: sort?.Evaluate(Widget.With(scope, name, group)));
+			}).OrderBy((entry) => {
+				return entry.Sort;
+			}, Comparer<Object?>.Create((left, right) => {
+				return Values.Number(left) is Double a && Values.Number(right) is Double b
+					? a.CompareTo(b)
+					: StringComparer.OrdinalIgnoreCase.Compare(Values.Text(left, null), Values.Text(right, null));
+			})).ThenBy((entry) => {
+				return entry.Key;
+			}, StringComparer.OrdinalIgnoreCase);
+			foreach (var entry in ordered) {
 				builder.OpenRegion(0);
-				Widget.Fragment(children, Widget.With(scope, name, group), context)(builder);
+				Widget.Fragment(children, Widget.With(scope, name, entry.Group), context)(builder);
 				builder.CloseRegion();
 			}
 		}
@@ -315,8 +333,13 @@ public sealed partial class Widget {
 					Func<Task> click;
 					if (attribute.Toggle is not null) {
 						var key = Values.Text(attribute.Toggle.Evaluate(scope), null);
+						var pin = attribute.Pin;
 						click = () => {
-							context.Toggle(key);
+							if (pin) {
+								context.Pin(key);
+							} else {
+								context.Toggle(key);
+							}
 							return Task.CompletedTask;
 						};
 					} else {
@@ -368,6 +391,8 @@ public sealed partial class Widget {
 
 	private sealed record Attribute(String Name, Type Type, Template? Template, Object? Constant) {
 		public Expression? Toggle { get; init; }
+
+		public Boolean Pin { get; init; }
 
 		public String? Setting { get; init; }
 	}

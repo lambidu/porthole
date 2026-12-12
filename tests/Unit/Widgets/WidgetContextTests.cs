@@ -67,4 +67,56 @@ public sealed class WidgetContextTests {
 		context.Toggle("storefront");
 		Assert.False(context.IsOpen("storefront"));
 	}
+
+	/// <summary>
+	/// Pinning a key pins it and reports the pins to keep, and pinning it again unpins it.
+	/// </summary>
+	[Fact]
+	public void Pin_PinsAndUnpins_AndReportsThePins() {
+		var reported = new List<String[]>();
+		var context = new WidgetContext(new Object()) {
+			PinsChanged = (pins) => {
+				reported.Add([.. pins]);
+			},
+		};
+
+		context.Pin("storefront");
+		Assert.True(context.IsPinned("storefront"));
+		Assert.Equal(["storefront"], reported[^1]);
+		context.Pin("storefront");
+		Assert.False(context.IsPinned("storefront"));
+		Assert.Empty(reported[^1]);
+	}
+
+	/// <summary>
+	/// Pins kept from before are restored without being reported back.
+	/// </summary>
+	[Fact]
+	public void Restore_PinsWithoutReporting() {
+		var reported = 0;
+		var context = new WidgetContext(new Object()) {
+			PinsChanged = (pins) => {
+				reported++;
+			},
+		};
+
+		context.Restore(["wiki"]);
+
+		Assert.True(context.IsPinned("wiki"));
+		Assert.Equal(0, reported);
+	}
+
+	/// <summary>
+	/// Restoring replaces the pins, so a pin removed on another Display is dropped here too.
+	/// </summary>
+	[Fact]
+	public void Restore_ReplacesEarlierPins() {
+		var context = new WidgetContext(new Object());
+		context.Restore(["traefik", "wiki"]);
+
+		context.Restore(["wiki"]);
+
+		Assert.False(context.IsPinned("traefik"));
+		Assert.True(context.IsPinned("wiki"));
+	}
 }

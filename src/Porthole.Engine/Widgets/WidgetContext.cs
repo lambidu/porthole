@@ -3,13 +3,14 @@ using Porthole.Engine.Providers;
 namespace Porthole.Engine.Widgets;
 
 /// <summary>
-/// What one placement on one Display remembers between taps: the groups that are open, and a destructive action
-/// waiting for its second tap.
+/// What one placement on one Display remembers between taps: the groups that are open, the keys that are pinned, and
+/// a destructive action waiting for its second tap.
 /// </summary>
 public sealed class WidgetContext {
 	private static readonly TimeSpan ConfirmFor = TimeSpan.FromSeconds(3);
 
 	private readonly HashSet<String> open = [];
+	private readonly SortedSet<String> pinned = new SortedSet<String>(StringComparer.Ordinal);
 	private String? confirming;
 	private DateTimeOffset confirmUntil;
 
@@ -71,6 +72,64 @@ public sealed class WidgetContext {
 		if (!this.open.Remove(key)) {
 			this.open.Add(key);
 		}
+	}
+
+	/// <summary>
+	/// Receives every pin when one is pinned or unpinned, so they can be kept.
+	/// </summary>
+	public Action<IReadOnlyCollection<String>> PinsChanged { get; init; } = (pins) => {
+	};
+
+	/// <summary>
+	/// Whether a key is pinned.
+	/// </summary>
+	/// <param name="key">
+	/// The key, such as a group's.
+	/// </param>
+	/// <returns>
+	/// True when it is pinned.
+	/// </returns>
+	public Boolean IsPinned(String key) {
+		return this.pinned.Contains(key);
+	}
+
+	/// <summary>
+	/// Every pinned key, as the data context's <c>pinned</c> reads it: <c>pinned[key]</c> is true.
+	/// </summary>
+	public IReadOnlyDictionary<String, Object?> Pinned {
+		get {
+			return this.pinned.ToDictionary((key) => {
+				return key;
+			}, (key) => {
+				return (Object?)true;
+			});
+		}
+	}
+
+	/// <summary>
+	/// Pins a key, or unpins a pinned one, and reports the pins.
+	/// </summary>
+	/// <param name="key">
+	/// The key, such as a group's.
+	/// </param>
+	public void Pin(String key) {
+		if (!this.pinned.Remove(key)) {
+			this.pinned.Add(key);
+		}
+		this.PinsChanged([.. this.pinned]);
+	}
+
+	/// <summary>
+	/// Sets the pins to those kept, without reporting them; a pin removed elsewhere is dropped.
+	/// </summary>
+	/// <param name="keys">
+	/// The kept pins.
+	/// </param>
+	public void Restore(IEnumerable<String> keys) {
+		ArgumentNullException.ThrowIfNull(keys);
+
+		this.pinned.Clear();
+		this.pinned.UnionWith(keys);
 	}
 
 	/// <summary>

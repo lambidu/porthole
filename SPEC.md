@@ -93,6 +93,7 @@ The code, the definition files and the UI use these names, and only these.
 | Approval | the owner's consent to a definition that runs commands or write actions, tied to its content |
 | Display | the page the device shows: one layout, full screen; port 5090 by default |
 | Admin | the page on the PC where layouts are edited and definitions are tried out; port 5091 by default |
+| View state | what was changed on a placement from the Display and is kept on the PC, such as its pins |
 | Device | an Android device that shows the Display over adb, known by its serial, named in the Admin, with a layout of its own |
 
 ### Storage
@@ -115,6 +116,9 @@ The code, the definition files and the UI use these names, and only these.
   until it is needed.
 - **Approvals are kept in `approvals.xml`** in the data folder: each one names a file and its
   content hash.
+- **View state is kept in `state/`** in the data folder, one JSON file per placement, named
+  after its output and widget (`docker.containers.container-groups.json`). It is not a
+  definition: it is not watched, and nobody edits it by hand.
 - **The data folder** is next to the executable by default, and configurable.
 
 ### Data shapes
@@ -217,7 +221,8 @@ is safe to evaluate over data fetched from anywhere.
 - **A few engine elements sit beside the kit,** for what markup alone cannot do: `p:Each`
   repeats its children for every item or row, `p:Group` repeats its children for every group
   of rows that share a value (`<p:Group in="rows" by="row.project" as="group">`, with
-  `group.key`, `group.rows`, `group.count` and `group.open`), `p:If` shows its children when a
+  `group.key`, `group.rows`, `group.count` and `group.open`; an optional `sort` expression orders
+  the groups, by key among equals), `p:If` shows its children when a
   condition holds, `p:Confirm` inside an element bound to a destructive action is what that
   element says while it waits for the second tap,
   and `p:Param` declares a setting of the widget with its type (`text`, `number`, `bool`,
@@ -290,9 +295,13 @@ defines.
   - `toggle(key)` opens or closes something, such as a group (`toggle(group.key)`) or a row's
     menu (`toggle(concat('menu ', row.id))`). What is open is in the data context as `open`,
     so `open[key]` is true for it.
+  - `pin(key)` pins or unpins something, such as a group (`pin(group.key)`). Pins are in the data
+    context as `pinned`, so `pinned[key]` is true for a pinned key. Unlike the rest, pins are
+    view state: kept on the PC and shared by every Display showing that placement.
   - A widget may set `OnClick` to a display action itself, since it changes nothing on the PC.
   - `next` and `previous` move between pages, once layouts have pages.
-  - This state lives in the circuit, so a reconnect starts again from the plain grid.
+  - Apart from pins, this state lives in the circuit, so a reconnect starts again from the plain
+    grid.
 - **Timers belong to display actions only.** A widget may run a display action on a timer, such
   as cycling through items or rotating pages, at intervals of 1 s or more. Refreshing data is
   the provider's `interval`, not a widget timer, so every widget shares one fetch. Write

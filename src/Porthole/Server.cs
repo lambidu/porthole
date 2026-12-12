@@ -55,12 +55,14 @@ public sealed class Server : IAsyncDisposable {
 		store.Watch();
 		var host = new ProviderHost(store, ToolPath.FromEnvironment([]), ProviderHost.CurrentOs);
 		var themes = new ThemeCompiler(settings.DataFolder);
+		var views = new ViewStateStore(Path.Combine(settings.DataFolder, "state"));
 		// Both UIs share one store and one provider host, so the Admin and the Display show the same values from
 		// the same runners.
 		void Share(IServiceCollection services) {
 			services.AddSingleton(store);
 			services.AddSingleton(host);
 			services.AddSingleton(themes);
+			services.AddSingleton(views);
 			services.AddSingleton(new DisplayOptions { Layout = settings.Layout });
 		}
 		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, Share));

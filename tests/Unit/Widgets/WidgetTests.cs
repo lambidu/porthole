@@ -229,6 +229,53 @@ public sealed class WidgetTests {
 	}
 
 	/// <summary>
+	/// <c>p:Group</c>'s <c>sort</c> orders the groups by its value, and by key among equals.
+	/// </summary>
+	[Fact]
+	public async Task Render_GroupSort_OrdersBySortThenKey() {
+		var html = await WidgetTests.RenderTable("""
+			<Widget name="w" accepts="Table">
+				<p:Group in="rows" by="row.project ?? 'other'" as="group" sort="group.key == 'other' ? 0 : 1"><BuiText>[{group.key}]</BuiText></p:Group>
+			</Widget>
+			""", null);
+
+		Assert.True(html.IndexOf("[other]", StringComparison.Ordinal) < html.IndexOf("[storefront]", StringComparison.Ordinal), html);
+	}
+
+	/// <summary>
+	/// What the placement has pinned is in the data context as <c>pinned</c>, where a group's sort can read it.
+	/// </summary>
+	[Fact]
+	public async Task Render_PinnedKeys_AreInDataContext() {
+		var context = new WidgetContext(new Object());
+		context.Restore(["other"]);
+
+		var html = await WidgetTests.RenderTable("""
+			<Widget name="w" accepts="Table">
+				<p:Group in="rows" by="row.project ?? 'other'" as="group" sort="pinned[group.key] ? 0 : 1"><BuiText>[{group.key}:{pinned[group.key] ? 'pinned' : 'free'}]</BuiText></p:Group>
+			</Widget>
+			""", context);
+
+		Assert.Contains("[other:pinned]", html);
+		Assert.Contains("[storefront:free]", html);
+		Assert.True(html.IndexOf("[other", StringComparison.Ordinal) < html.IndexOf("[storefront", StringComparison.Ordinal), html);
+	}
+
+	/// <summary>
+	/// A click can pin a key, as it can toggle one.
+	/// </summary>
+	[Fact]
+	public void Parse_PinClick_IsADisplayAction() {
+		var widget = WidgetTests.Parse("""
+			<Widget name="w" accepts="Table">
+				<p:Group in="rows" by="row.project" as="group"><BuiButton OnClick="{pin(group.key)}">Pin</BuiButton></p:Group>
+			</Widget>
+			""");
+
+		Assert.Equal("w", widget.Name);
+	}
+
+	/// <summary>
 	/// The button of a destructive action waiting for its second tap says so, in place of its own content.
 	/// </summary>
 	[Fact]

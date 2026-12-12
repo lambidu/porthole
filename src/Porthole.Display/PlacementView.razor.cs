@@ -14,6 +14,7 @@ namespace Porthole.Display;
 public sealed partial class PlacementView : ComponentBase, IDisposable {
 	private readonly DefinitionStore store;
 	private readonly ProviderHost host;
+	private readonly ViewStateStore views;
 	private readonly Lock gate = new Lock();
 	private readonly WidgetContext context;
 	private String? result;
@@ -33,10 +34,20 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 	/// <param name="host">
 	/// Where the output's values come from.
 	/// </param>
-	public PlacementView(DefinitionStore store, ProviderHost host) {
+	/// <param name="views">
+	/// Where the placement's pins are kept.
+	/// </param>
+	public PlacementView(DefinitionStore store, ProviderHost host, ViewStateStore views) {
 		this.store = store;
 		this.host = host;
-		this.context = new WidgetContext(this) { Run = this.RunAction };
+		this.views = views;
+		this.context = new WidgetContext(this) {
+			Run = this.RunAction,
+			PinsChanged = (pins) => {
+				this.views.SavePins(this.ViewName, pins);
+			},
+		};
+		this.views.Changed += this.OnViewChanged;
 	}
 
 	/// <summary>
@@ -91,6 +102,13 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 		}
 	}
 
+	// Pins belong to a widget showing an output, so they stay when the placement moves on its layout.
+	private String ViewName {
+		get {
+			return $"{this.Placement.Provider}.{this.Placement.Output}.{this.Placement.Widget}";
+		}
+	}
+
 	private Boolean HasValue {
 		get {
 			return this.state?.Latest is not null || this.state?.Rows is not null;
@@ -121,12 +139,15 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 			}).ToList();
 			scope.Values["rows"] = this.state.Rows;
 			scope.Values["settings"] = settings;
+			// Read on every draw, so a pin changed on another Display shows here too.
+			this.context.Restore(this.views.Pins(this.ViewName));
 			return widget.Render(scope, this.context);
 		}
 	}
 
 	/// <inheritdoc />
 	public void Dispose() {
+		this.views.Changed -= this.OnViewChanged;
 		this.subscription?.Dispose();
 		lock (this.gate) {
 			this.due?.Dispose();
@@ -186,6 +207,12 @@ public sealed partial class PlacementView : ComponentBase, IDisposable {
 		_ = Task.Delay(TimeSpan.FromSeconds(4.1)).ContinueWith((delay) => {
 			return this.InvokeAsync(this.StateHasChanged);
 		}, TaskScheduler.Default);
+	}
+
+	private void OnViewChanged(String placement) {
+		if (placement == this.ViewName) {
+			_ = this.InvokeAsync(this.StateHasChanged);
+		}
 	}
 
 	private void OnChanged(OutputState changed) {
