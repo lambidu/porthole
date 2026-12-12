@@ -1,0 +1,207 @@
+using Blazorify.Bootstrap;
+using Blazorify.Charts;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Porthole.Engine.Definitions;
+using Porthole.Engine.Expressions;
+using Porthole.Engine.Providers;
+using Porthole.Engine.Widgets;
+
+namespace Porthole.Tests.Unit.Widgets;
+
+/// <summary>
+/// Reading a widget definition against the kit, and rendering it over an output's data.
+/// </summary>
+public sealed class WidgetTests {
+	private static readonly KitRegistry Kit = new KitRegistry([typeof(BuiCard).Assembly, typeof(Sparkline).Assembly]);
+
+	/// <summary>
+	/// The widget's name, accepted shape and params are read, each param with its type and default.
+	/// </summary>
+	[Fact]
+	public void Parse_ReadsNameShapeAndParams() {
+		var widget = WidgetTests.Parse("""
+			<Widget name="number" accepts="Metric">
+				<p:Param name="title" type="text" default="CPU" />
+				<p:Param name="size" type="choice" default="large" options="small,large" />
+				<BuiText>{value}</BuiText>
+			</Widget>
+			""");
+
+		Assert.Equal("number", widget.Name);
+		Assert.Equal(Shape.Metric, widget.Accepts);
+		Assert.Equal(["title", "size"], widget.Params.Select((param) => {
+			return param.Name;
+		}));
+		Assert.Equal(ParamType.Choice, widget.Params[1].Type);
+		Assert.Equal("CPU", widget.Params[0].Default);
+		Assert.Equal(["small", "large"], widget.Params[1].Options);
+	}
+
+	/// <summary>
+	/// An element that is not an allowed kit component fails on its line.
+	/// </summary>
+	[Fact]
+	public void Parse_UnknownComponent_FailsOnItsLine() {
+		var error = Assert.Throws<DefinitionException>(() => {
+			WidgetTests.Parse("""
+				<Widget name="w" accepts="Metric">
+					<BuiNope />
+				</Widget>
+				""");
+		});
+
+		Assert.Equal(2, error.Line);
+		Assert.Contains("BuiNope", error.Message);
+	}
+
+	/// <summary>
+	/// A parameter the kit registry does not expose cannot be set.
+	/// </summary>
+	[Fact]
+	public void Parse_ExcludedParameter_Fails() {
+		var error = Assert.Throws<DefinitionException>(() => {
+			WidgetTests.Parse("""<Widget name="w" accepts="Metric"><BuiCard Style="color: red" /></Widget>""");
+		});
+
+		Assert.Contains("Style", error.Message);
+	}
+
+	/// <summary>
+	/// A constant that does not convert to its parameter's type fails when the file is read, not when it renders.
+	/// </summary>
+	[Fact]
+	public void Parse_ConstantOfWrongType_Fails() {
+		var error = Assert.Throws<DefinitionException>(() => {
+			WidgetTests.Parse("""<Widget name="w" accepts="Metric"><BuiBadge Variant="Purple">x</BuiBadge></Widget>""");
+		});
+
+		Assert.Contains("Purple", error.Message);
+	}
+
+	/// <summary>
+	/// Once a named fragment is used, loose content is an error: it must be written out as <c>ChildContent</c>.
+	/// </summary>
+	[Fact]
+	public void Parse_NamedFragmentBesideLooseContent_Fails() {
+		var error = Assert.Throws<DefinitionException>(() => {
+			WidgetTests.Parse("""<Widget name="w" accepts="Metric"><BuiNavbar><Brand>x</Brand>loose</BuiNavbar></Widget>""");
+		});
+
+		Assert.Contains("ChildContent", error.Message);
+	}
+
+	/// <summary>
+	/// Bindings read the output's fields and format them.
+	/// </summary>
+	[Fact]
+	public async Task Render_BindsOutputFields() {
+		var html = await WidgetTests.Render("""<Widget name="w" accepts="Metric"><BuiText>{value:0} {unit}</BuiText></Widget>""", 42.4);
+
+		Assert.Contains(">42 %<", html);
+	}
+
+	/// <summary>
+	/// An attribute bound to an expression is converted to its parameter's type, here an enum.
+	/// </summary>
+	[Fact]
+	public async Task Render_ConvertsBoundAttribute() {
+		var html = await WidgetTests.Render("""
+			<Widget name="w" accepts="Metric">
+				<BuiBadge Variant="{value > 80 ? 'Danger' : 'Success'}">hot</BuiBadge>
+			</Widget>
+			""", 90);
+
+		Assert.Contains("text-bg-danger", html);
+	}
+
+	/// <summary>
+	/// <c>p:Each</c> repeats its children for every item, each able to read the current one.
+	/// </summary>
+	[Fact]
+	public async Task Render_Each_RepeatsChildren() {
+		var html = await WidgetTests.Render("""
+			<Widget name="w" accepts="Metric">
+				<p:Each in="history" as="sample"><BuiText>[{sample}]</BuiText></p:Each>
+			</Widget>
+			""", 3);
+
+		Assert.Contains("[1]", html);
+		Assert.Contains("[2]", html);
+		Assert.Contains("[3]", html);
+	}
+
+	/// <summary>
+	/// <c>p:If</c> shows its children only while its condition holds.
+	/// </summary>
+	[Theory]
+	[InlineData(60, true)]
+	[InlineData(10, false)]
+	public async Task Render_If_ShowsChildrenWhenTrue(Double value, Boolean shown) {
+		var html = await WidgetTests.Render("""
+			<Widget name="w" accepts="Metric">
+				<p:If test="value > 50"><BuiText>hot</BuiText></p:If>
+			</Widget>
+			""", value);
+
+		Assert.Equal(shown, html.Contains(">hot<"));
+	}
+
+	/// <summary>
+	/// A child element named after a fragment parameter fills that fragment.
+	/// </summary>
+	[Fact]
+	public async Task Render_NamedFragment_FillsIt() {
+		var html = await WidgetTests.Render("""
+			<Widget name="w" accepts="Metric">
+				<BuiNavbar><Brand>Porthole</Brand><ChildContent>menu</ChildContent></BuiNavbar>
+			</Widget>
+			""", 1);
+
+		Assert.Matches("navbar-brand\">\\s*Porthole", html);
+	}
+
+	/// <summary>
+	/// A provider's data is text, never markup.
+	/// </summary>
+	[Fact]
+	public async Task Render_ProviderText_IsEncoded() {
+		var html = await WidgetTests.Render("""<Widget name="w" accepts="Metric"><BuiText>{unit}</BuiText></Widget>""", 1, "<b>x</b>");
+
+		Assert.Contains("&lt;b&gt;x&lt;/b&gt;", html);
+		Assert.DoesNotContain("<b>", html);
+	}
+
+	private static Widget Parse(String xml) {
+		return Widget.Parse(xml, "w.xml", WidgetTests.Kit);
+	}
+
+	private static async Task<String> Render(String xml, Double value, String unit = "%") {
+		var widget = WidgetTests.Parse(xml);
+		var scope = new Scope();
+		scope.Values["value"] = value;
+		scope.Values["unit"] = unit;
+		scope.Values["max"] = 100.0;
+		scope.Values["history"] = new List<Object?> { 1.0, 2.0, 3.0 };
+		await using (var renderer = new HtmlRenderer(new ServiceCollection().BuildServiceProvider(), NullLoggerFactory.Instance)) {
+			return await renderer.Dispatcher.InvokeAsync(async () => {
+				var output = await renderer.RenderComponentAsync<Host>(ParameterView.FromDictionary(new Dictionary<String, Object?> {
+					[nameof(Host.Content)] = widget.Render(scope),
+				}));
+				return output.ToHtmlString();
+			});
+		}
+	}
+
+	private sealed class Host : ComponentBase {
+
+		[Parameter]
+		public RenderFragment? Content { get; set; }
+
+		protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder) {
+			builder.AddContent(0, this.Content);
+		}
+	}
+}

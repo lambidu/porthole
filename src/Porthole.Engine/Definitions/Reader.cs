@@ -10,6 +10,12 @@ namespace Porthole.Engine.Definitions;
 /// file and line.
 /// </summary>
 internal sealed class Reader {
+
+	/// <summary>
+	/// The namespace of engine elements, bound to the prefix <c>p</c> in every file without being declared.
+	/// </summary>
+	public static readonly XNamespace Engine = "urn:porthole";
+
 	private readonly String file;
 
 	public Reader(String file) {
@@ -19,7 +25,11 @@ internal sealed class Reader {
 	public XElement Root(String xml, String name) {
 		XDocument document;
 		try {
-			document = XDocument.Parse(xml, LoadOptions.SetLineInfo);
+			var names = new XmlNamespaceManager(new NameTable());
+			names.AddNamespace("p", Reader.Engine.NamespaceName);
+			using (var reader = XmlReader.Create(new StringReader(xml), new XmlReaderSettings(), new XmlParserContext(null, names, null, XmlSpace.None))) {
+				document = XDocument.Load(reader, LoadOptions.SetLineInfo);
+			}
 		} catch (XmlException error) {
 			throw new DefinitionException(error.Message, this.file, error.LineNumber);
 		}
@@ -90,8 +100,24 @@ internal sealed class Reader {
 		}
 	}
 
-	public DefinitionException Error(XElement element, String message) {
-		var line = element is IXmlLineInfo info && info.HasLineInfo() ? info.LineNumber : 0;
+	public Expression Expression(XElement element, String attribute) {
+		try {
+			return Expressions.Expression.Parse(this.Required(element, attribute));
+		} catch (ExpressionException error) {
+			throw this.Error(element, error.Message);
+		}
+	}
+
+	public Template Template(XObject node, String text) {
+		try {
+			return Expressions.Template.Parse(text);
+		} catch (ExpressionException error) {
+			throw this.Error(node, error.Message);
+		}
+	}
+
+	public DefinitionException Error(XObject node, String message) {
+		var line = node is IXmlLineInfo info && info.HasLineInfo() ? info.LineNumber : 0;
 		return new DefinitionException(message, this.file, line);
 	}
 }

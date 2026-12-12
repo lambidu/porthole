@@ -1,7 +1,7 @@
 <Provider name="gpu">
   <Output name="load" shape="Metric" unit="%" max="100" />
   <Output name="vram" shape="Metric" unit="MiB" />
-  <Output name="temperature" shape="Metric" unit="°C" />
+  <Output name="temp" shape="Metric" unit="°C" />
 
   <Implementation requires="nvidia-smi" type="command" interval="2s">
     <Command program="nvidia-smi">
@@ -10,6 +10,6 @@
     </Command>
     <Fill output="load"><Csv /><Value>csv[0]</Value></Fill>
     <Fill output="vram"><Csv /><Value>csv[1]</Value><Max>csv[2]</Max></Fill>
-    <Fill output="temperature"><Csv /><Value>csv[3]</Value></Fill>
+    <Fill output="temp"><Csv /><Value>csv[3]</Value></Fill>
   </Implementation>
 </Provider>
