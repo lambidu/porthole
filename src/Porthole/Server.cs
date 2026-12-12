@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Porthole.Admin;
 using Porthole.Display;
 using Porthole.Engine.Definitions;
+using Porthole.Engine.Devices;
 using Porthole.Engine.Providers;
 using Porthole.Engine.Themes;
 using Porthole.Engine.Widgets;
@@ -63,11 +64,13 @@ public sealed class Server : IAsyncDisposable {
 			services.AddSingleton(host);
 			services.AddSingleton(themes);
 			services.AddSingleton(views);
-			services.AddSingleton(new DisplayOptions { Layout = settings.Layout });
+			services.AddSingleton(new DisplayOptions { Layout = settings.Layout, Port = settings.Display.Port });
 		}
 		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, (services) => {
 			Share(services);
 			services.AddSingleton<LayoutDraft>();
+			services.AddSingleton(new Adb(ToolPath.FromEnvironment([])));
+			services.AddSingleton(new DeviceStore(settings.DataFolder));
 		}));
 		await server.display.StartAsync().ConfigureAwait(false);
 		await server.admin.StartAsync().ConfigureAwait(false);

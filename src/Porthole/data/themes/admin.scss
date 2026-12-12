@@ -164,3 +164,72 @@ $card-box-shadow: 0 3px 4px rgba(0, 0, 0, 0.03);
 	padding-left: 0;
 	padding-right: 0;
 }
+
+.badge {
+	line-height: 1;
+	font-weight: 500;
+
+	&.text-bg-success {
+		background-color: var(--bs-success-bg-subtle) !important;
+		color: shade-color($success, 40%) !important;
+	}
+
+	&.text-bg-warning {
+		background-color: var(--bs-warning-bg-subtle) !important;
+		color: shade-color($warning, 45%) !important;
+	}
+
+	&.text-bg-secondary {
+		background-color: var(--bs-secondary-bg) !important;
+		color: var(--bs-secondary-text-emphasis) !important;
+	}
+}
+
+.aw-table-grid {
+	display: grid;
+	font-variant-numeric: tabular-nums;
+}
+
+.aw-table-head,
+.aw-table-body,
+.aw-table-row {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+}
+
+.aw-table-row {
+	align-items: center;
+	line-height: 1.2;
+	border-bottom: 1px solid var(--bs-gray-100);
+}
+
+.aw-table-body .aw-table-row:hover {
+	background-color: var(--bs-tertiary-bg);
+}
+
+.aw-table-cell {
+	min-width: 0;
+	padding: 0.8571rem 0.5714rem;
+}
+
+.aw-table-actions {
+	justify-self: end;
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+.admin-devices {
+	grid-template-columns: minmax(12rem, 2fr) minmax(8rem, 1.5fr) minmax(10rem, 1.5fr) minmax(8rem, 1fr) auto;
+}
+
+.btn-ghost {
+	--bs-btn-color: var(--bs-gray-600);
+	--bs-btn-hover-color: var(--bs-gray-900);
+	--bs-btn-hover-bg: var(--bs-gray-200);
+	--bs-btn-active-bg: var(--bs-gray-200);
+	--bs-btn-border-width: 0;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+}

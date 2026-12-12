@@ -1,0 +1,103 @@
+@page "/devices"
+@namespace Porthole.Admin
+@layout AdminLayout
+@using Blazorify.Bootstrap
+@using Porthole.Engine.Devices
+
+<PageTitle>Devices · Porthole</PageTitle>
+
+<main data-ui="admin" class="container-fluid aw-page-shell">
+	<div class="aw-page-shell-toolbar">
+		<div class="aw-page-shell-title">
+			<h1>Devices</h1>
+			<p class="aw-page-shell-crumb">@this.Status</p>
+		</div>
+		<div class="aw-page-shell-actions">
+			<BuiButton Variant="Variant.Primary" Disabled="this.Busy" OnClick="this.Connect"><i class="bi bi-plug me-2" aria-hidden="true"></i>Connect device</BuiButton>
+		</div>
+	</div>
+	@if (this.Editing is not null)
+	{
+		<BuiCard Class="mb-4 admin-device-form">
+			<BuiCardBody>
+				<h2 class="admin-gallery-title">@(this.IsNamed(this.Editing) ? "Edit device" : "Name this device")</h2>
+				<p class="small text-body-secondary">@this.ModelOf(this.Editing) · @this.Editing</p>
+				<div class="row g-3 align-items-end">
+					<div class="col-md-5">
+						<label class="form-label" for="device-name">Name</label>
+						<input id="device-name" class="form-control" @bind="this.name" @bind:event="oninput" placeholder="Kitchen" />
+					</div>
+					<div class="col-md-4">
+						<label class="form-label" for="device-layout">Layout</label>
+						<select id="device-layout" class="form-select" @bind="this.layout">
+							<option value="">The active layout</option>
+							@foreach (var known in this.Layouts)
+							{
+								<option value="@known">@known</option>
+							}
+						</select>
+					</div>
+					<div class="col-md-3 d-flex gap-2">
+						<BuiButton Variant="Variant.Primary" Disabled="String.IsNullOrWhiteSpace(this.name)" OnClick="this.Save">Save device</BuiButton>
+						<BuiButton Variant="Variant.Secondary" OnClick="this.Cancel">Cancel</BuiButton>
+					</div>
+				</div>
+			</BuiCardBody>
+		</BuiCard>
+	}
+	<BuiCard Class="aw-table-rows">
+		<BuiCardBody>
+			@if (this.Rows.Count == 0)
+			{
+				<p class="text-body-secondary m-0">No devices yet. Plug one in over USB with USB debugging turned on, then press Connect device.</p>
+			}
+			else
+			{
+				<div role="table" aria-label="devices" class="aw-table-grid admin-devices">
+					<div role="rowgroup" class="aw-table-head">
+						<div role="row" class="aw-table-row">
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Device</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Model</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Status</span></div>
+							<div role="columnheader" class="aw-table-cell"><span class="small text-body-secondary fw-medium">Layout</span></div>
+							<div role="columnheader" class="aw-table-cell aw-table-actions"><span class="visually-hidden">Actions</span></div>
+						</div>
+					</div>
+					<div role="rowgroup" class="aw-table-body">
+						@foreach (var row in this.Rows)
+						{
+							<div role="row" class="aw-table-row">
+								<div role="cell" class="aw-table-cell">
+									<span class="d-block fw-medium text-truncate">@(row.Name ?? "Not named yet")</span>
+									<span class="d-block small text-body-secondary text-truncate">@row.Serial</span>
+								</div>
+								<div role="cell" class="aw-table-cell">@(row.Model.Length > 0 ? row.Model : "Unknown")</div>
+								<div role="cell" class="aw-table-cell">
+									@switch (row.State)
+									{
+										case "device":
+											<span class="badge text-bg-success">Connected</span>
+											break;
+										case "unauthorized":
+											<span class="badge text-bg-warning">Allow USB debugging on it</span>
+											break;
+										case null:
+											<span class="badge text-bg-secondary">Not plugged in</span>
+											break;
+										default:
+											<span class="badge text-bg-secondary">@row.State</span>
+											break;
+									}
+								</div>
+								<div role="cell" class="aw-table-cell">@(row.Name is null ? "" : row.Layout ?? "The active layout")</div>
+								<div role="cell" class="aw-table-cell aw-table-actions">
+									<button type="button" class="btn btn-ghost" aria-label="@(row.Name is null ? "Name" : "Edit") @(row.Name ?? row.Serial)" @onclick="() => this.Edit(row.Serial)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+								</div>
+							</div>
+						}
+					</div>
+				</div>
+			}
+		</BuiCardBody>
+	</BuiCard>
+</main>
