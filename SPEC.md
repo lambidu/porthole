@@ -218,7 +218,8 @@ is safe to evaluate over data fetched from anywhere.
   repeats its children for every item or row, `p:Group` repeats its children for every group
   of rows that share a value (`<p:Group in="rows" by="row.project" as="group">`, with
   `group.key`, `group.rows`, `group.count` and `group.open`), `p:If` shows its children when a
-  condition holds,
+  condition holds, `p:Confirm` inside an element bound to a destructive action is what that
+  element says while it waits for the second tap,
   and `p:Param` declares a setting of the widget with its type (`text`, `number`, `bool`,
   `choice`, `color` or `action`) and its default. The Admin edits each param with an editor for
   its type.
@@ -273,9 +274,9 @@ defines.
   to, with arguments taken from the data context: `docker.restart(container: row.id)`. The
   Admin offers only that provider's actions.
 - **A destructive action is confirmed with a second tap.** The contract marks it
-  (`destructive="true"`). The first tap turns the element into "Tap again to stop" for about
-  3 s, and only a second tap in that time runs the action. A placement setting can turn the
-  confirmation off.
+  (`destructive="true"`). The first tap turns the element into its `p:Confirm`, or else
+  "Tap again to stop", for about 3 s, and only a second tap in that time runs the action. A
+  placement setting can turn the confirmation off.
 - **Nothing is sent from the device but the click.** In Blazor Server the event handler runs on
   the server, which already knows the action bound to that element and resolves its arguments
   from its own data. The server runs only actions declared in provider definitions.

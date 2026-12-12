@@ -250,6 +250,28 @@ public sealed class WidgetTests {
 	}
 
 	/// <summary>
+	/// A button's <c>p:Confirm</c> is what it says while waiting for the second tap, and nothing before.
+	/// </summary>
+	[Fact]
+	public async Task Render_ConfirmingWithConfirm_ShowsItsContent() {
+		var context = new WidgetContext(new Object());
+		context.Tap("docker.stop(container: row.id)|a1", true, DateTimeOffset.Now);
+
+		var html = await WidgetTests.RenderTable("""
+			<Widget name="w" accepts="Table">
+				<p:Param name="stop" type="action" />
+				<p:Each in="rows" as="row"><BuiButton OnClick="{settings.stop}">[{row.name}]<p:Confirm>Stop {row.name}? Tap again</p:Confirm></BuiButton></p:Each>
+			</Widget>
+			""", context);
+
+		Assert.Contains("Stop blog? Tap again", html);
+		Assert.DoesNotContain("Stop shop?", html);
+		Assert.DoesNotContain("Tap again to stop", html);
+		Assert.DoesNotContain("[blog]", html);
+		Assert.Contains("[shop]", html);
+	}
+
+	/// <summary>
 	/// A click is set to a display action or to an action param, nothing else.
 	/// </summary>
 	[Theory]

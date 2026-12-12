@@ -191,13 +191,17 @@ public sealed partial class Widget {
 				})) {
 					throw reader.Error(element, $"<{name}> uses a named fragment, so its other content must be written out as <ChildContent> too.");
 				}
+				var confirm = element.Elements(Reader.Engine + "Confirm").FirstOrDefault();
 				read.Add(new ComponentNode(
 					component.Type,
 					attributes,
 					[.. fragments.Select((fragment) => {
 						return (fragment.Name.LocalName, Widget.ReadNodes(reader, kit, parameters, fragment.Nodes()));
 					})],
-					fragments.Length > 0 ? [] : Widget.ReadNodes(reader, kit, parameters, element.Nodes())
+					fragments.Length > 0 ? [] : Widget.ReadNodes(reader, kit, parameters, element.Nodes().Where((child) => {
+						return child != confirm;
+					})),
+					confirm is null ? null : Widget.ReadNodes(reader, kit, parameters, confirm.Nodes())
 				));
 			}
 		}
@@ -299,7 +303,7 @@ public sealed partial class Widget {
 		}
 	}
 
-	private sealed class ComponentNode(Type type, Attribute[] attributes, (String Name, Node[] Nodes)[] fragments, Node[] children) : Node {
+	private sealed class ComponentNode(Type type, Attribute[] attributes, (String Name, Node[] Nodes)[] fragments, Node[] children, Node[]? confirm) : Node {
 		public override void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context) {
 			var parameters = new Dictionary<String, Object?>();
 			var confirming = default(String);
@@ -347,9 +351,11 @@ public sealed partial class Widget {
 			if (confirming is not null) {
 				// A class the theme can style, so the waiting button looks as dangerous as it is.
 				parameters["Class"] = $"{parameters.GetValueOrDefault("Class")} is-confirming".TrimStart();
-				parameters["ChildContent"] = (RenderFragment)((confirm) => {
-					confirm.AddContent(0, $"Tap again to {confirming}");
-				});
+				parameters["ChildContent"] = confirm is not null
+					? Widget.Fragment(confirm, scope, context)
+					: (RenderFragment)((asking) => {
+						asking.AddContent(0, $"Tap again to {confirming}");
+					});
 			} else if (children.Length > 0) {
 				parameters["ChildContent"] = Widget.Fragment(children, scope, context);
 			}
