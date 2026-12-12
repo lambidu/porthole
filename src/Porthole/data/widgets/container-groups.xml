@@ -7,36 +7,80 @@
   <p:Param name="stopGroup" type="action" />
   <p:Param name="restartGroup" type="action" />
   <BuiCard Class="h-100 d-flex flex-column">
-    <BuiCardHeader Class="d-flex justify-content-between align-items-center">
-      <BuiText Class="mb-0">{settings.title}</BuiText>
-      <BuiText Class="mb-0 small text-body-secondary">{count(rows, 'state', 'running')} / {count(rows)} running</BuiText>
-    </BuiCardHeader>
+    <BuiCardBody Class="list-row flex-grow-0 border-bottom">
+      <BuiText Class="list-row-name small text-body-secondary mb-0">{settings.title}</BuiText>
+      <BuiText Class="list-row-status small text-body-secondary tabular-nums mb-0">{count(rows, 'state', 'running')} of {count(rows)} running</BuiText>
+    </BuiCardBody>
     <BuiCardBody Class="overflow-auto p-0">
       <BuiList Class="list-group-flush">
-        <p:Group in="rows" by="row.project ?? '(standalone)'" as="group">
-          <BuiListItem Class="d-flex align-items-center gap-2 py-1">
-            <BuiButton Class="text-start flex-grow-1 border-0 px-0 text-truncate fw-semibold" OnClick="{toggle(group.key)}">{group.open ? '▾' : '▸'} {group.key}</BuiButton>
-            <BuiBadge Variant="{count(group.rows, 'state', 'running') == group.count ? 'Success' : (count(group.rows, 'state', 'running') == 0 ? 'Secondary' : 'Warning')}">{count(group.rows, 'state', 'running')} / {group.count}</BuiBadge>
-            <p:If test="group.key != '(standalone)'">
-              <BuiButton Size="Small" Outline="true" Variant="Success" OnClick="{settings.startGroup}">&#x25B6;&#xFE0E;</BuiButton>
-              <BuiButton Size="Small" Outline="true" Variant="Danger" OnClick="{settings.stopGroup}">■</BuiButton>
-              <BuiButton Size="Small" Outline="true" Variant="Secondary" OnClick="{settings.restartGroup}">↻</BuiButton>
+        <p:Group in="rows" by="row.project ?? 'Standalone'" as="group">
+          <BuiListItem Class="{group.open ? 'list-row is-open' : 'list-row'}">
+            <BuiButton Class="btn-ghost list-row-toggle" OnClick="{toggle(group.key)}">
+              <BuiIcon Icon="{group.open ? 'chevron-down' : 'chevron-right'}" />
+              <BuiText Class="mb-0 fw-medium text-break">{group.key}</BuiText>
+            </BuiButton>
+            <BuiText Class="list-row-status small text-body-secondary tabular-nums mb-0">{count(group.rows, 'state', 'running')} of {group.count} running</BuiText>
+            <p:If test="group.key != 'Standalone'">
+              <p:If test="count(group.rows, 'state', 'running') &lt; group.count">
+                <BuiButton Class="btn-ghost btn-ghost-start list-row-action" OnClick="{settings.startGroup}">
+                  <BuiIcon Icon="play-fill" />
+                  <BuiText Class="visually-hidden">Start all in {group.key}</BuiText>
+                </BuiButton>
+              </p:If>
+              <p:If test="count(group.rows, 'state', 'running') == group.count">
+                <BuiButton Class="btn-ghost btn-ghost-stop list-row-action" OnClick="{settings.stopGroup}">
+                  <BuiIcon Icon="stop-fill" />
+                  <BuiText Class="visually-hidden">Stop all in {group.key}</BuiText>
+                </BuiButton>
+              </p:If>
+              <BuiButton Class="btn-ghost list-row-menu" OnClick="{toggle(concat('menu ', group.key))}">
+                <BuiIcon Icon="three-dots-vertical" />
+                <BuiText Class="visually-hidden">More actions for {group.key}</BuiText>
+              </BuiButton>
             </p:If>
           </BuiListItem>
+          <p:If test="open[concat('menu ', group.key)]">
+            <BuiListItem Class="list-row-more">
+              <BuiButton Class="btn-ghost" OnClick="{settings.restartGroup}">
+                <BuiIcon Icon="arrow-clockwise" />Restart all
+              </BuiButton>
+              <p:If test="count(group.rows, 'state', 'running') &gt; 0 and count(group.rows, 'state', 'running') &lt; group.count">
+                <BuiButton Class="btn-ghost btn-ghost-stop" OnClick="{settings.stopGroup}">
+                  <BuiIcon Icon="stop-fill" />Stop all
+                </BuiButton>
+              </p:If>
+            </BuiListItem>
+          </p:If>
           <p:If test="group.open">
             <p:Each in="group.rows" as="row">
-              <BuiListItem Class="d-flex align-items-center gap-2 py-1 ps-4">
-                <BuiText Class="{row.state == 'running' ? 'mb-0 text-success' : 'mb-0 text-secondary'}">●</BuiText>
-                <BuiText Class="mb-0 flex-grow-1 text-truncate">{row.name}</BuiText>
-                <BuiText Class="mb-0 small text-body-secondary text-nowrap">{row.status}</BuiText>
+              <BuiListItem Class="list-row is-child">
+                <BuiIcon Icon="circle-fill" Class="{row.state == 'running' ? 'list-row-lead text-success' : 'list-row-lead text-body-tertiary'}" />
+                <BuiText Class="list-row-name list-row-child-name mb-0 text-break">{row.name}</BuiText>
+                <BuiText Class="list-row-status small text-body-secondary tabular-nums mb-0">{row.status}</BuiText>
                 <p:If test="row.state != 'running'">
-                  <BuiButton Size="Small" Outline="true" Variant="Success" OnClick="{settings.start}">&#x25B6;&#xFE0E;</BuiButton>
+                  <BuiButton Class="btn-ghost btn-ghost-start list-row-action" OnClick="{settings.start}">
+                    <BuiIcon Icon="play-fill" />
+                    <BuiText Class="visually-hidden">Start {row.name}</BuiText>
+                  </BuiButton>
                 </p:If>
                 <p:If test="row.state == 'running'">
-                  <BuiButton Size="Small" Outline="true" Variant="Danger" OnClick="{settings.stop}">■</BuiButton>
-                  <BuiButton Size="Small" Outline="true" Variant="Secondary" OnClick="{settings.restart}">↻</BuiButton>
+                  <BuiButton Class="btn-ghost btn-ghost-stop list-row-action" OnClick="{settings.stop}">
+                    <BuiIcon Icon="stop-fill" />
+                    <BuiText Class="visually-hidden">Stop {row.name}</BuiText>
+                  </BuiButton>
+                  <BuiButton Class="btn-ghost list-row-menu" OnClick="{toggle(concat('menu ', row.id))}">
+                    <BuiIcon Icon="three-dots-vertical" />
+                    <BuiText Class="visually-hidden">More actions for {row.name}</BuiText>
+                  </BuiButton>
                 </p:If>
               </BuiListItem>
+              <p:If test="row.state == 'running' and open[concat('menu ', row.id)]">
+                <BuiListItem Class="list-row-more is-child">
+                  <BuiButton Class="btn-ghost" OnClick="{settings.restart}">
+                    <BuiIcon Icon="arrow-clockwise" />Restart
+                  </BuiButton>
+                </BuiListItem>
+              </p:If>
             </p:Each>
           </p:If>
         </p:Group>

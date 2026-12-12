@@ -2,12 +2,15 @@
   <p:Param name="title" type="text" default="" />
   <p:Param name="digits" type="number" default="0" />
   <BuiCard Class="h-100">
-    <BuiCardBody Class="py-1">
+    <BuiCardBody>
       <BuiText Class="small text-body-secondary mb-0">{settings.title}</BuiText>
-      <BuiText Class="fs-3 mb-0 lh-sm">{round(value, settings.digits)} {unit}</BuiText>
-      <p:If test="max">
-        <BuiText Class="small text-body-secondary mb-0">of {round(max, settings.digits)} {unit}</BuiText>
-      </p:If>
+      <BuiBox Class="align-items-baseline gap-1">
+        <BuiText Class="fs-2 fw-medium lh-sm tabular-nums mb-0">{round(value, settings.digits)}</BuiText>
+        <BuiText Class="fs-2 lh-sm text-body-tertiary mb-0">{unit}</BuiText>
+        <p:If test="max and unit != '%'">
+          <BuiText Class="small text-body-tertiary tabular-nums ms-2 mb-0">of {round(max, settings.digits)}</BuiText>
+        </p:If>
+      </BuiBox>
     </BuiCardBody>
   </BuiCard>
 </Widget>
