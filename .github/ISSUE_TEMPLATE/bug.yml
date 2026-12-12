@@ -1,0 +1,39 @@
+name: Bug
+description: Something does not work as SPEC.md says it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: The smallest set of steps, definition files or layout that shows it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system of the PC
+    validations:
+      required: true
+  - type: input
+    id: webview
+    attributes:
+      label: Device's Android and WebView version, if the Display is involved
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server output or errors
+      render: text

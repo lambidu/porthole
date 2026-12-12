@@ -1,5 +1,8 @@
 # Porthole
 
+[![CI](https://github.com/lambidu/porthole/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/lambidu/porthole/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Porthole turns an old Android tablet or phone into an always-on desk display for your PC. A
 small server on the PC collects data, such as CPU, memory, GPU and Docker containers, and
 draws it as a grid of widgets. The device plugs in over USB and shows that grid full screen.
@@ -9,9 +12,9 @@ things.
 Nothing on the display is hard-coded. Data sources, widgets, layouts and themes are plain files
 in a data folder. Edit a file and the display updates live, with no rebuild and no restart.
 
-> **Status: early.** The Display, the system metrics and the Docker panel work. The Admin UI,
-> the kiosk app, running as a service and Windows/macOS support are still to come. See
-> [ROADMAP.md](ROADMAP.md).
+> **Status: early.** The Display, the system metrics and the Docker panel work, and the Admin
+> places, moves and resizes widgets. The rest of the Admin, the kiosk app, running as a service
+> and Windows/macOS support are still to come. See [ROADMAP.md](ROADMAP.md).
 
 ## How it works
 
@@ -160,6 +163,12 @@ dotnet test src/Porthole.slnx
 
 The full design, including the vocabulary used in the code, is in [SPEC.md](SPEC.md). What
 is built and what comes next is in [ROADMAP.md](ROADMAP.md).
+
+## Contributing
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); AI assistants should
+read [AGENTS.md](AGENTS.md). Everyone follows the [code of conduct](CODE_OF_CONDUCT.md), and
+security problems are reported as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
