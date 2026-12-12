@@ -1,0 +1,251 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text;
+using System.Text.RegularExpressions;
+using Porthole.Engine.Expressions;
+
+namespace Porthole.Engine.Providers;
+
+/// <summary>
+/// Runs one provider: fetches its raw data on its interval with the implementation that fits this machine, fills
+/// its outputs, keeps their history, and tells subscribers what changed.
+/// </summary>
+public sealed class Runner {
+	private const Int32 OutputLimit = 1024 * 1024;
+
+	private readonly ToolPath tools;
+	private readonly Int32 historyLimit;
+	private readonly Samples samples = new Samples();
+	private readonly ConcurrentDictionary<String, OutputState> outputs = new ConcurrentDictionary<String, OutputState>();
+
+	/// <summary>
+	/// Creates a runner and picks its implementation.
+	/// </summary>
+	/// <param name="provider">
+	/// The provider to run.
+	/// </param>
+	/// <param name="tools">
+	/// Where its programs and required tools are looked for.
+	/// </param>
+	/// <param name="os">
+	/// This machine's OS: <c>linux</c>, <c>windows</c> or <c>macos</c>.
+	/// </param>
+	/// <param name="historyLimit">
+	/// How many values each Metric output keeps.
+	/// </param>
+	public Runner(Provider provider, ToolPath tools, String os, Int32 historyLimit = 1800) {
+		ArgumentNullException.ThrowIfNull(provider);
+		ArgumentNullException.ThrowIfNull(tools);
+
+		this.Provider = provider;
+		this.tools = tools;
+		this.historyLimit = historyLimit;
+		this.Implementation = provider.Pick(os, tools);
+		foreach (var output in provider.Outputs) {
+			var error = this.Implementation is null ? "No implementation fits this machine." : null;
+			this.outputs[output.Name] = new OutputState(output, Freshness.Waiting, null, error, []);
+		}
+	}
+
+	/// <summary>
+	/// Raised with an output's new state whenever its value, freshness or error changes.
+	/// </summary>
+	public event Action<OutputState>? Changed;
+
+	/// <summary>
+	/// The provider being run.
+	/// </summary>
+	public Provider Provider { get; }
+
+	/// <summary>
+	/// The implementation that fits this machine, or null when none does.
+	/// </summary>
+	public Implementation? Implementation { get; }
+
+	/// <summary>
+	/// Every output's current state, by output name.
+	/// </summary>
+	public IReadOnlyDictionary<String, OutputState> Outputs {
+		get {
+			return this.outputs;
+		}
+	}
+
+	/// <summary>
+	/// Fetches on the implementation's interval until cancelled.
+	/// </summary>
+	/// <param name="cancellation">
+	/// Stops the runner.
+	/// </param>
+	/// <returns>
+	/// A task that completes when the runner has stopped.
+	/// </returns>
+	public async Task Run(CancellationToken cancellation) {
+		if (this.Implementation is null) {
+			return;
+		}
+		using (var timer = new PeriodicTimer(this.Implementation.Interval)) {
+			try {
+				do {
+					await this.Fetch(DateTimeOffset.Now).ConfigureAwait(false);
+				} while (await timer.WaitForNextTickAsync(cancellation).ConfigureAwait(false));
+			} catch (OperationCanceledException) {
+				return;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Fetches once and fills every output.
+	/// </summary>
+	/// <param name="now">
+	/// The PC's time for this fetch.
+	/// </param>
+	/// <returns>
+	/// A task that completes when the outputs are filled.
+	/// </returns>
+	public async Task Fetch(DateTimeOffset now) {
+		var implementation = this.Implementation;
+		if (implementation is null) {
+			return;
+		}
+
+		String raw;
+		try {
+			raw = implementation.Type == ProviderType.File
+				? await File.ReadAllTextAsync(implementation.Path).ConfigureAwait(false)
+				: await this.RunCommand(implementation).ConfigureAwait(false);
+		} catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception) {
+			foreach (var fill in implementation.Fills) {
+				this.Fail(fill.Output, error.Message);
+			}
+			return;
+		}
+
+		foreach (var fill in implementation.Fills) {
+			try {
+				this.Store(fill, raw, now);
+			} catch (Exception error) when (error is ExpressionException or InvalidOperationException) {
+				this.Fail(fill.Output, error.Message);
+			}
+		}
+	}
+
+	private void Store(Fill fill, String raw, DateTimeOffset now) {
+		var scope = new Scope { Now = now, Samples = this.samples };
+		if (fill.Pattern is not null) {
+			var matches = Regex.Matches(raw, fill.Pattern, RegexOptions.Multiline, TimeSpan.FromSeconds(1));
+			if (matches.Count == 0) {
+				throw new InvalidOperationException($"The pattern did not match: {fill.Pattern}");
+			}
+			var match = fill.LastMatch ? matches[^1] : matches[0];
+			foreach (Group group in match.Groups) {
+				if (!Char.IsDigit(group.Name[0])) {
+					scope.Values[group.Name] = group.Value;
+				}
+			}
+		}
+		if (fill.Csv) {
+			var line = raw.Split('\n').FirstOrDefault((candidate) => {
+				return candidate.Trim().Length > 0;
+			}) ?? String.Empty;
+			scope.Values["csv"] = Runner.CsvFields(line.TrimEnd('\r'));
+		}
+
+		var value = Values.Number(fill.Value.Evaluate(scope));
+		if (value is null) {
+			return;
+		}
+		var previous = this.outputs[fill.Output];
+		var max = fill.Max is null ? previous.Output.Max : Values.Number(fill.Max.Evaluate(scope));
+		var metric = new Metric(value.Value, previous.Output.Unit, max, now);
+		var history = previous.History.Count < this.historyLimit ? previous.History.Append(metric) : previous.History.Skip(1).Append(metric);
+		var unchanged = previous.Freshness == Freshness.Fresh && previous.Latest is not null && previous.Latest.Value == metric.Value && previous.Latest.Max == metric.Max;
+		var state = new OutputState(previous.Output, Freshness.Fresh, metric, null, [.. history]);
+		this.outputs[fill.Output] = state;
+		if (!unchanged) {
+			this.Changed?.Invoke(state);
+		}
+	}
+
+	private void Fail(String output, String error) {
+		var previous = this.outputs[output];
+		if (previous.Freshness == Freshness.Stale && previous.Error == error) {
+			return;
+		}
+		var state = previous with { Freshness = Freshness.Stale, Error = error };
+		this.outputs[output] = state;
+		this.Changed?.Invoke(state);
+	}
+
+	private async Task<String> RunCommand(Implementation implementation) {
+		var program = this.tools.Find(implementation.Program) ?? throw new InvalidOperationException($"'{implementation.Program}' was not found on the tool path.");
+		var start = new ProcessStartInfo(program) {
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+			UseShellExecute = false,
+		};
+		foreach (var argument in implementation.Arguments) {
+			start.ArgumentList.Add(argument);
+		}
+
+		using (var process = Process.Start(start) ?? throw new InvalidOperationException($"'{program}' did not start.")) {
+			using (var timeout = new CancellationTokenSource(implementation.Timeout)) {
+				try {
+					var reading = Runner.ReadLimited(process.StandardOutput, timeout.Token);
+					await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+					var output = await reading.ConfigureAwait(false);
+					if (process.ExitCode != 0) {
+						var error = await process.StandardError.ReadToEndAsync(timeout.Token).ConfigureAwait(false);
+						throw new InvalidOperationException($"'{implementation.Program}' exited with {process.ExitCode}: {error.Trim()}");
+					}
+					return output;
+				} catch (OperationCanceledException) {
+					process.Kill(true);
+					throw new InvalidOperationException($"'{implementation.Program}' took longer than {implementation.Timeout.TotalMilliseconds:0} ms and was stopped.");
+				}
+			}
+		}
+	}
+
+	private static async Task<String> ReadLimited(StreamReader reader, CancellationToken cancellation) {
+		var text = new StringBuilder();
+		var buffer = new Char[4096];
+		Int32 read;
+		while ((read = await reader.ReadAsync(buffer, cancellation).ConfigureAwait(false)) > 0) {
+			if (text.Length + read > Runner.OutputLimit) {
+				throw new InvalidOperationException($"The output is larger than {Runner.OutputLimit} characters.");
+			}
+			text.Append(buffer, 0, read);
+		}
+		return text.ToString();
+	}
+
+	private static List<Object?> CsvFields(String line) {
+		var fields = new List<Object?>();
+		var field = new StringBuilder();
+		var quoted = false;
+		for (var i = 0; i < line.Length; i++) {
+			var character = line[i];
+			if (quoted) {
+				if (character == '"' && i + 1 < line.Length && line[i + 1] == '"') {
+					field.Append('"');
+					i++;
+				} else if (character == '"') {
+					quoted = false;
+				} else {
+					field.Append(character);
+				}
+			} else if (character == '"') {
+				quoted = true;
+			} else if (character == ',') {
+				fields.Add(field.ToString().Trim());
+				field.Clear();
+			} else {
+				field.Append(character);
+			}
+		}
+		fields.Add(field.ToString().Trim());
+		return fields;
+	}
+}

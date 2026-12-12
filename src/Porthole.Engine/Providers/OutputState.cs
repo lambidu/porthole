@@ -1,0 +1,22 @@
+namespace Porthole.Engine.Providers;
+
+/// <summary>
+/// What is known about one output right now. Each change replaces the whole state, so a reader always sees one
+/// consistent moment.
+/// </summary>
+/// <param name="Output">
+/// The output in the contract.
+/// </param>
+/// <param name="Freshness">
+/// Whether its value can be trusted.
+/// </param>
+/// <param name="Latest">
+/// Its latest value, or null while waiting.
+/// </param>
+/// <param name="Error">
+/// Why the last fetch failed, or null.
+/// </param>
+/// <param name="History">
+/// Its recent values, oldest first.
+/// </param>
+public sealed record OutputState(Output Output, Freshness Freshness, Metric? Latest, String? Error, IReadOnlyList<Metric> History);
