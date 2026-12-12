@@ -79,6 +79,18 @@ public sealed class DisplayTests : IDisposable {
 	}
 
 	/// <summary>
+	/// The page carries a sign, hidden while the server answers, that says the Display has lost it, so a frozen screen
+	/// never passes for a live one.
+	/// </summary>
+	[Fact]
+	public async Task Display_CarriesAHiddenNotConnectedSign() {
+		var body = await this.Get();
+
+		Assert.Contains("""<div id="porthole-offline" role="status" hidden>""", body);
+		Assert.Contains("Not connected", body);
+	}
+
+	/// <summary>
 	/// A placement whose widget is missing shows the error in its own cells.
 	/// </summary>
 	[Fact]

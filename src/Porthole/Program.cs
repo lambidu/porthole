@@ -29,7 +29,7 @@ public static class Program {
 		await using (var server = await Server.Start(settings)) {
 			// Started here rather than by the server, so tests that start a server never touch a real device.
 			using (var stopping = new CancellationTokenSource()) {
-				var watching = new AdbWatcher(new Adb(ToolPath.FromEnvironment([])), settings.Display.Port).Run(stopping.Token);
+				var watching = new AdbWatcher(new Adb(ToolPath.FromEnvironment(settings.Tools)), settings.Display.Port).Run(stopping.Token);
 				await server.WaitForShutdown();
 				await stopping.CancelAsync();
 				await watching;

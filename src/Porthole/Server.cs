@@ -54,7 +54,8 @@ public sealed class Server : IAsyncDisposable {
 		var store = new DefinitionStore(settings.DataFolder, new KitRegistry([typeof(BuiCard).Assembly, typeof(Sparkline).Assembly]));
 		store.Load();
 		store.Watch();
-		var host = new ProviderHost(store, ToolPath.FromEnvironment([]), ProviderHost.CurrentOs);
+		var tools = ToolPath.FromEnvironment(settings.Tools);
+		var host = new ProviderHost(store, tools, ProviderHost.CurrentOs);
 		var themes = new ThemeCompiler(settings.DataFolder);
 		var views = new ViewStateStore(Path.Combine(settings.DataFolder, "state"));
 		// Both UIs share one store and one provider host, so the Admin and the Display show the same values from
@@ -69,8 +70,8 @@ public sealed class Server : IAsyncDisposable {
 		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, (services) => {
 			Share(services);
 			services.AddSingleton<LayoutDraft>();
-			services.AddSingleton(ToolPath.FromEnvironment([]));
-			services.AddSingleton(new Adb(ToolPath.FromEnvironment([])));
+			services.AddSingleton(tools);
+			services.AddSingleton(new Adb(tools));
 			services.AddSingleton(new DeviceStore(settings.DataFolder));
 		}));
 		await server.display.StartAsync().ConfigureAwait(false);

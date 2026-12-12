@@ -22,6 +22,12 @@ public sealed class Settings {
 	public String DataFolder { get; set; } = Path.Combine(AppContext.BaseDirectory, "data");
 
 	/// <summary>
+	/// Folders added to the server's own <c>PATH</c> when it looks for commands such as <c>adb</c> and
+	/// <c>nvidia-smi</c>. A service does not inherit a desktop session's <c>PATH</c>, so its tools are listed here.
+	/// </summary>
+	public String[] Tools { get; set; } = [];
+
+	/// <summary>
 	/// The layout the Display shows.
 	/// </summary>
 	public String Layout { get; set; } = "main";

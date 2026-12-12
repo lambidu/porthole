@@ -139,13 +139,38 @@ Open `http://localhost:5090/` in a browser to see the Display. To show it on a d
 adb reverse tcp:5090 tcp:5090
 ```
 
-Then open `http://localhost:5090/` in a full-screen browser or WebView on the device.
+Then open `http://localhost:5090/` in a full-screen browser or WebView on the device. While the
+server runs, it does this forwarding itself for every device adb sees.
 Android System WebView 95 and later is known to work. A kiosk app that opens it on boot is
 planned.
 
 Settings live in `src/Porthole/appsettings.json`, under `Porthole`, and can be overridden on
 the command line, for example `--Porthole:Display:Port 5100`. The settings are the Display and
-Admin addresses, the data folder and the layout to show.
+Admin addresses, the data folder, extra folders to look for tools in, and the layout to show.
+
+### Running it as a service
+
+On Linux, a systemd user service starts Porthole when you log in and restarts it if it stops:
+
+```sh
+dotnet publish src/Porthole -c Release -o ~/.local/share/porthole/app
+mkdir -p ~/.config/systemd/user
+cp ~/.local/share/porthole/app/porthole.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now porthole
+```
+
+The service keeps its data folder in `~/.local/share/porthole/data`, so publishing an update
+replaces the app and keeps your layouts and devices. To update, publish again and run
+`systemctl --user restart porthole`. To start it at boot rather than at login, run
+`loginctl enable-linger`.
+
+A service does not get your desktop's `PATH`. If `adb`, `nvidia-smi` or `docker` live
+somewhere other than `/usr/bin` or `/usr/local/bin`, list their folders under `Porthole:Tools`
+in `appsettings.json`, for example `"Tools": [ "/opt/android/platform-tools" ]`.
+
+While it runs, the server forwards every device adb sees to the Display as the device appears,
+so a device that is replugged or reset shows the Display again by itself.
 
 ## Development
 

@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <None Include="data\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="porthole.service" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

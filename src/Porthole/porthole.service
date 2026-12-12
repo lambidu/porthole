@@ -1,0 +1,20 @@
+# A systemd user service that keeps Porthole running. Install it as the README's "Running it as a service" says.
+[Unit]
+Description=Porthole, an always-on desk display
+After=default.target
+
+[Service]
+# The app is replaced on every update; the data folder lives beside it so saved layouts and devices survive. New
+# shipped definitions are copied in, and a file already there is never overwritten.
+ExecStartPre=/usr/bin/mkdir -p %h/.local/share/porthole/data
+ExecStartPre=/usr/bin/cp -r --update=none %h/.local/share/porthole/app/data/. %h/.local/share/porthole/data/
+ExecStart=%h/.local/share/porthole/app/Porthole --Porthole:DataFolder %h/.local/share/porthole/data
+WorkingDirectory=%h/.local/share/porthole/app
+# adb's server is started by Porthole's first adb call but is shared with everything else on the PC, so stopping
+# Porthole must not take it down.
+KillMode=process
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -53,6 +53,41 @@ public sealed class DefinitionsTests : IDisposable {
 		}
 	}
 
+	/// <summary>
+	/// A command is found in the folders the settings add to the tool path, as a service needs, since it does not
+	/// inherit a desktop session's <c>PATH</c>.
+	/// </summary>
+	[Fact]
+	public async Task Provider_FindsItsCommandOnTheSettingsToolPath() {
+		var tools = Path.Combine(this.folder, "tools");
+		this.Write("tools/porthole-answer", "#!/bin/sh\necho 'answer=42'\n");
+		if (!OperatingSystem.IsWindows()) {
+			File.SetUnixFileMode(Path.Combine(tools, "porthole-answer"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+		}
+		this.Write("providers/answer.xml", """
+			<Provider name="answer">
+				<Output name="value" shape="Metric" unit="" />
+				<Implementation requires="porthole-answer" type="command" interval="1s">
+					<Command program="porthole-answer" />
+					<Fill output="value"><Regex pattern="answer=(?&lt;n&gt;\d+)" /><Value>n</Value></Fill>
+				</Implementation>
+			</Provider>
+			""");
+
+		await using (var server = await Server.Start(new Settings {
+			Display = new Address { Port = 0 },
+			Admin = new Address { Port = 0 },
+			DataFolder = this.folder,
+			Tools = [tools],
+		})) {
+			using (var client = new HttpClient()) {
+				var body = WebUtility.HtmlDecode(await client.GetStringAsync(new Uri(server.AdminUrl, "definitions/providers/answer")));
+
+				Assert.Contains("Runs porthole-answer, every 1 s", body);
+			}
+		}
+	}
+
 	/// <inheritdoc />
 	public void Dispose() {
 		Directory.Delete(this.folder, true);
