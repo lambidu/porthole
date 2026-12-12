@@ -2,7 +2,7 @@
 
 What is built and what is next. The design behind every line is in `SPEC.md`.
 
-- [ ] Porthole (Goals: 0/16, Tasks: 0/71, Done: 0%)
+- [ ] Porthole (Goals: 0/16, Tasks: 0/73, Done: 0%)
   - [ ] The repository is ready to work in
     - [ ] `main` has the first commit: spec, roadmap, editor and git settings
     - [ ] `dev` exists and work branches start from it
@@ -25,9 +25,11 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
     - [ ] A default theme is compiled at startup and served as CSS
     - [ ] A hand-written layout shows the system widgets, checked in Playwright
   - [ ] Layouts are edited in the Admin
+    - [ ] The Admin has a page each for the layout, devices, definitions and approvals, reached from a sidebar
     - [ ] The active layout is chosen in the Admin and the Display follows it live
     - [ ] Placements are added, removed, dragged and resized one cell at a time
     - [ ] Each param is edited with an editor for its type
+    - [ ] The layout's theme is picked in the Admin, and every Display follows it live
     - [ ] Saving writes the layout file and the Display updates within one refresh interval
     - [ ] A file changed on disk while the Admin has unsaved edits is shown, not merged
     - [ ] Every definition shows its raw data, extracted data or error

@@ -327,6 +327,9 @@ defines.
 - **A theme is a `.scss` file:** Bootstrap variables, plus any overrides.
 - **Blazorify.Sass compiles it** and the server serves it as CSS. The device only receives CSS.
   In the first version a theme is compiled at startup; live reload comes later.
+- **A layout's theme is picked in the Admin** from the themes in `themes/`. It is saved in the
+  layout's `theme` attribute, and every Display showing the layout switches to it live.
+- **The Admin is drawn with a theme of its own,** `admin`, which the picker does not offer.
 
 ### Security
 
@@ -376,8 +379,14 @@ what can reach what.
 
 ### Admin UI
 
+- **It has a page each** for the layout, devices, definitions and approvals, reached from a
+  sidebar.
 - **It edits layouts:** it places, moves and resizes widgets, binds each to an output, fills in
   its settings, and previews the result as the Display will show it.
+- **A gallery beside the layout lists the installed widgets.** A widget is dragged from it onto
+  free cells and then bound to an output; only outputs whose shape the widget accepts are
+  offered.
+- **The layout's theme is picked on the same page.**
 - **It shows every loaded definition** with its latest raw data, its extracted data or its
   error, so a new definition can be tried out live.
 - **It lists devices.** Every device adb sees is listed with its serial and model. The owner
