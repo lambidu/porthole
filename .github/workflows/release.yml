@@ -38,7 +38,7 @@ jobs:
               exit 1
             fi
           else
-            version="$prefix-preview.$GITHUB_RUN_NUMBER"
+            version="$prefix-preview.$(date -u +%Y%m%d%H%M)"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Publish
