@@ -1,4 +1,6 @@
+using Porthole.Engine.Layouts;
 using Porthole.Engine.Providers;
+using Porthole.Engine.Widgets;
 
 namespace Porthole.Engine.Definitions;
 
@@ -8,12 +10,16 @@ namespace Porthole.Engine.Definitions;
 /// </summary>
 public sealed class DefinitionStore : IDisposable {
 	private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(200);
+	private static readonly String[] Kinds = ["providers", "widgets", "layouts"];
 
 	private readonly String folder;
+	private readonly KitRegistry kit;
 	private readonly Lock gate = new Lock();
 	private readonly Dictionary<String, Timer> pending = [];
 	private readonly Dictionary<String, String> namesByFile = [];
 	private Dictionary<String, Provider> providers = [];
+	private Dictionary<String, Widget> widgets = [];
+	private Dictionary<String, Layout> layouts = [];
 	private Dictionary<String, DefinitionError> errors = [];
 	private FileSystemWatcher? watcher;
 
@@ -21,12 +27,17 @@ public sealed class DefinitionStore : IDisposable {
 	/// Creates a store over a data folder.
 	/// </summary>
 	/// <param name="folder">
-	/// The data folder, holding <c>providers/</c>.
+	/// The data folder, holding <c>providers/</c>, <c>widgets/</c> and <c>layouts/</c>.
 	/// </param>
-	public DefinitionStore(String folder) {
+	/// <param name="kit">
+	/// What widgets are checked against.
+	/// </param>
+	public DefinitionStore(String folder, KitRegistry kit) {
 		ArgumentNullException.ThrowIfNull(folder);
+		ArgumentNullException.ThrowIfNull(kit);
 
 		this.folder = folder;
+		this.kit = kit;
 	}
 
 	/// <summary>
@@ -44,6 +55,24 @@ public sealed class DefinitionStore : IDisposable {
 	}
 
 	/// <summary>
+	/// The loaded widgets, by name.
+	/// </summary>
+	public IReadOnlyDictionary<String, Widget> Widgets {
+		get {
+			return this.widgets;
+		}
+	}
+
+	/// <summary>
+	/// The loaded layouts, by name.
+	/// </summary>
+	public IReadOnlyDictionary<String, Layout> Layouts {
+		get {
+			return this.layouts;
+		}
+	}
+
+	/// <summary>
 	/// The files that could not be loaded.
 	/// </summary>
 	public IReadOnlyCollection<DefinitionError> Errors {
@@ -56,12 +85,14 @@ public sealed class DefinitionStore : IDisposable {
 	/// Loads every definition file.
 	/// </summary>
 	public void Load() {
-		var providerFolder = Path.Combine(this.folder, "providers");
-		if (!Directory.Exists(providerFolder)) {
-			return;
-		}
-		foreach (var file in Directory.EnumerateFiles(providerFolder, "*.xml")) {
-			this.Reload(file, false);
+		foreach (var kind in DefinitionStore.Kinds) {
+			var kindFolder = Path.Combine(this.folder, kind);
+			if (!Directory.Exists(kindFolder)) {
+				continue;
+			}
+			foreach (var file in Directory.EnumerateFiles(kindFolder, "*.xml")) {
+				this.Reload(file, false);
+			}
 		}
 	}
 
@@ -69,7 +100,9 @@ public sealed class DefinitionStore : IDisposable {
 	/// Starts following changes on disk.
 	/// </summary>
 	public void Watch() {
-		Directory.CreateDirectory(Path.Combine(this.folder, "providers"));
+		foreach (var kind in DefinitionStore.Kinds) {
+			Directory.CreateDirectory(Path.Combine(this.folder, kind));
+		}
 		this.watcher = new FileSystemWatcher(this.folder, "*.xml") {
 			IncludeSubdirectories = true,
 			NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
@@ -100,7 +133,7 @@ public sealed class DefinitionStore : IDisposable {
 	}
 
 	private void Schedule(String file) {
-		if (Path.GetFileName(Path.GetDirectoryName(file)) != "providers") {
+		if (!DefinitionStore.Kinds.Contains(Path.GetFileName(Path.GetDirectoryName(file)))) {
 			return;
 		}
 		lock (this.gate) {
@@ -121,34 +154,59 @@ public sealed class DefinitionStore : IDisposable {
 
 	private void Reload(String file, Boolean notify) {
 		lock (this.gate) {
-			var providers = new Dictionary<String, Provider>(this.providers);
 			var errors = new Dictionary<String, DefinitionError>(this.errors);
 			errors.Remove(file);
-
-			if (!File.Exists(file)) {
-				if (this.namesByFile.Remove(file, out var removed)) {
-					providers.Remove(removed);
-				}
-			} else {
-				try {
-					var provider = Provider.Parse(File.ReadAllText(file), file);
-					if (this.namesByFile.TryGetValue(file, out var previousName) && previousName != provider.Name) {
-						providers.Remove(previousName);
-					}
-					providers[provider.Name] = provider;
-					this.namesByFile[file] = provider.Name;
-				} catch (DefinitionException error) {
-					errors[file] = new DefinitionError(file, error.Line, error.Message);
-				} catch (IOException error) {
-					errors[file] = new DefinitionError(file, 0, error.Message);
-				}
+			switch (Path.GetFileName(Path.GetDirectoryName(file))) {
+				case "providers":
+					this.providers = this.Replace(this.providers, file, errors, (xml) => {
+						return Provider.Parse(xml, file);
+					}, (provider) => {
+						return provider.Name;
+					});
+					break;
+				case "widgets":
+					this.widgets = this.Replace(this.widgets, file, errors, (xml) => {
+						return Widget.Parse(xml, file, this.kit);
+					}, (widget) => {
+						return widget.Name;
+					});
+					break;
+				default:
+					this.layouts = this.Replace(this.layouts, file, errors, (xml) => {
+						return Layout.Parse(xml, file);
+					}, (layout) => {
+						return layout.Name;
+					});
+					break;
 			}
-
-			this.providers = providers;
 			this.errors = errors;
 		}
 		if (notify) {
 			this.Changed?.Invoke();
 		}
+	}
+
+	// Returns a new dictionary rather than changing the one readers may be enumerating on another thread.
+	private Dictionary<String, T> Replace<T>(Dictionary<String, T> current, String file, Dictionary<String, DefinitionError> errors, Func<String, T> parse, Func<T, String> name) {
+		var definitions = new Dictionary<String, T>(current);
+		if (!File.Exists(file)) {
+			if (this.namesByFile.Remove(file, out var removed)) {
+				definitions.Remove(removed);
+			}
+			return definitions;
+		}
+		try {
+			var definition = parse(File.ReadAllText(file));
+			if (this.namesByFile.TryGetValue(file, out var previousName) && previousName != name(definition)) {
+				definitions.Remove(previousName);
+			}
+			definitions[name(definition)] = definition;
+			this.namesByFile[file] = name(definition);
+		} catch (DefinitionException error) {
+			errors[file] = new DefinitionError(file, error.Line, error.Message);
+		} catch (IOException error) {
+			errors[file] = new DefinitionError(file, 0, error.Message);
+		}
+		return definitions;
 	}
 }

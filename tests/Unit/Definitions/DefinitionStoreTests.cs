@@ -1,4 +1,6 @@
+using Blazorify.Bootstrap;
 using Porthole.Engine.Definitions;
+using Porthole.Engine.Widgets;
 
 namespace Porthole.Tests.Unit.Definitions;
 
@@ -7,6 +9,8 @@ namespace Porthole.Tests.Unit.Definitions;
 /// disk without a restart.
 /// </summary>
 public sealed class DefinitionStoreTests : IDisposable {
+	private static readonly KitRegistry Kit = new KitRegistry([typeof(BuiCard).Assembly]);
+
 	private readonly String folder = Directory.CreateTempSubdirectory("porthole-").FullName;
 
 	/// <summary>
@@ -17,7 +21,7 @@ public sealed class DefinitionStoreTests : IDisposable {
 		this.WriteProvider("cpu.xml", "cpu");
 		this.Write("providers/broken.xml", "<Provider name=\"broken\"><Output shape=\"Metric\" /></Provider>");
 
-		using (var store = new DefinitionStore(this.folder)) {
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
 			store.Load();
 
 			Assert.True(store.Providers.ContainsKey("cpu"));
@@ -28,12 +32,47 @@ public sealed class DefinitionStoreTests : IDisposable {
 	}
 
 	/// <summary>
+	/// Widgets and layouts load from their own folders, a widget checked against the kit.
+	/// </summary>
+	[Fact]
+	public void Load_ReadsWidgetsAndLayouts() {
+		this.Write("widgets/number.xml", "<Widget name=\"number\" accepts=\"Metric\"><BuiText>{value}</BuiText></Widget>");
+		this.Write("widgets/broken.xml", "<Widget name=\"broken\" accepts=\"Metric\"><BuiNope /></Widget>");
+		this.Write("layouts/main.xml", "<Layout name=\"main\" columns=\"4\" rows=\"4\" />");
+
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
+			store.Load();
+
+			Assert.Equal(["number"], store.Widgets.Keys);
+			Assert.Equal(["main"], store.Layouts.Keys);
+			Assert.EndsWith("broken.xml", Assert.Single(store.Errors).File);
+		}
+	}
+
+	/// <summary>
+	/// A layout saved while the server runs is loaded, so the Display follows it.
+	/// </summary>
+	[Fact]
+	public async Task Watch_NewLayout_IsLoaded() {
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
+			store.Load();
+			var changed = DefinitionStoreTests.NextChange(store);
+			store.Watch();
+
+			this.Write("layouts/main.xml", "<Layout name=\"main\" columns=\"4\" rows=\"4\" />");
+
+			await changed.WaitAsync(TimeSpan.FromSeconds(5));
+			Assert.True(store.Layouts.ContainsKey("main"));
+		}
+	}
+
+	/// <summary>
 	/// A file added while the server runs is loaded, and listeners are told, so a new provider appears in the
 	/// Admin without a restart.
 	/// </summary>
 	[Fact]
 	public async Task Watch_NewFile_IsLoaded() {
-		using (var store = new DefinitionStore(this.folder)) {
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
 			store.Load();
 			var changed = DefinitionStoreTests.NextChange(store);
 			store.Watch();
@@ -52,7 +91,7 @@ public sealed class DefinitionStoreTests : IDisposable {
 	[Fact]
 	public async Task Watch_BrokenEdit_KeepsLastGood() {
 		this.WriteProvider("cpu.xml", "cpu");
-		using (var store = new DefinitionStore(this.folder)) {
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
 			store.Load();
 			var loaded = store.Providers["cpu"];
 			var changed = DefinitionStoreTests.NextChange(store);
@@ -72,7 +111,7 @@ public sealed class DefinitionStoreTests : IDisposable {
 	[Fact]
 	public async Task Watch_DeletedFile_IsRemoved() {
 		this.WriteProvider("cpu.xml", "cpu");
-		using (var store = new DefinitionStore(this.folder)) {
+		using (var store = new DefinitionStore(this.folder, DefinitionStoreTests.Kit)) {
 			store.Load();
 			var changed = DefinitionStoreTests.NextChange(store);
 			store.Watch();

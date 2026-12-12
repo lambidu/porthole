@@ -68,6 +68,14 @@ internal sealed class Reader {
 		return number;
 	}
 
+	public Int32 Integer(XElement element, String attribute) {
+		var value = this.Required(element, attribute);
+		if (!Int32.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) {
+			throw this.Error(element, $"{attribute} '{value}' is not a whole number.");
+		}
+		return number;
+	}
+
 	public TEnum Enum<TEnum>(XElement element, String attribute) where TEnum : struct, System.Enum {
 		var value = this.Required(element, attribute);
 		if (!System.Enum.TryParse<TEnum>(value, true, out var parsed) || !System.Enum.IsDefined(parsed)) {

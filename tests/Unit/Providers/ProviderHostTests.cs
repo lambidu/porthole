@@ -1,5 +1,6 @@
 using Porthole.Engine.Definitions;
 using Porthole.Engine.Providers;
+using Porthole.Engine.Widgets;
 
 namespace Porthole.Tests.Unit.Providers;
 
@@ -16,7 +17,7 @@ public sealed class ProviderHostTests : IDisposable {
 	[Fact]
 	public async Task Subscribe_StartsProvider() {
 		this.WriteProvider("7");
-		using (var store = new DefinitionStore(this.folder)) {
+		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
 			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
 				var received = new TaskCompletionSource<OutputState>();
@@ -41,7 +42,7 @@ public sealed class ProviderHostTests : IDisposable {
 	[Fact]
 	public async Task Unsubscribe_Last_StopsProvider() {
 		this.WriteProvider("7");
-		using (var store = new DefinitionStore(this.folder)) {
+		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
 			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
 				Assert.False(host.IsRunning("echo"));
@@ -62,7 +63,7 @@ public sealed class ProviderHostTests : IDisposable {
 	[Fact]
 	public async Task DefinitionChange_RestartsRunningProvider() {
 		this.WriteProvider("7");
-		using (var store = new DefinitionStore(this.folder)) {
+		using (var store = new DefinitionStore(this.folder, new KitRegistry([]))) {
 			store.Load();
 			store.Watch();
 			await using (var host = new ProviderHost(store, new ToolPath(["/usr/bin", "/bin"]), "linux")) {
