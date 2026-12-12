@@ -40,6 +40,15 @@ public sealed class Server : IAsyncDisposable {
 	public Uri AdminUrl { get; private set; } = new Uri("http://127.0.0.1/");
 
 	/// <summary>
+	/// Runs the providers that both UIs show.
+	/// </summary>
+	public ProviderHost Host {
+		get {
+			return this.host;
+		}
+	}
+
+	/// <summary>
 	/// Builds and starts both UIs on their addresses.
 	/// </summary>
 	/// <param name="settings">
