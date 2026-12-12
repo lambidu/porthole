@@ -68,6 +68,7 @@ public sealed class Server : IAsyncDisposable {
 		var host = new ProviderHost(store, approvals, tools, ProviderHost.CurrentOs);
 		var themes = new ThemeCompiler(settings.DataFolder);
 		var views = new ViewStateStore(Path.Combine(settings.DataFolder, "state"));
+		var screen = new Screen();
 		// Both UIs share one store and one provider host, so the Admin and the Display show the same values from
 		// the same runners.
 		void Share(IServiceCollection services) {
@@ -75,9 +76,18 @@ public sealed class Server : IAsyncDisposable {
 			services.AddSingleton(host);
 			services.AddSingleton(themes);
 			services.AddSingleton(views);
+			services.AddSingleton(screen);
 			services.AddSingleton(new DisplayOptions { Layout = settings.Layout, Port = settings.Display.Port });
 		}
-		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, (services) => {
+		var display = Server.Build<DisplayApp>(settings.Display, Share);
+		display.MapPost("/screen", (Measured measured) => {
+			if (measured.Width <= 0 || measured.Height <= 0) {
+				return Results.BadRequest();
+			}
+			screen.Measure(measured.Width, measured.Height);
+			return Results.NoContent();
+		});
+		var server = new Server(store, host, display, Server.Build<AdminApp>(settings.Admin, (services) => {
 			Share(services);
 			services.AddSingleton<LayoutDraft>();
 			services.AddSingleton(tools);
@@ -144,4 +154,7 @@ public sealed class Server : IAsyncDisposable {
 		var bound = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First());
 		return new Uri(bound, $"{address.Path.TrimEnd('/')}/");
 	}
+
+	// The size a Display measured itself at, in CSS pixels.
+	private sealed record Measured(Int32 Width, Int32 Height);
 }

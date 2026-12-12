@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using Porthole.Display;
@@ -16,6 +17,7 @@ public sealed partial class AdminPage : ComponentBase, IAsyncDisposable {
 	private readonly DefinitionStore store;
 	private readonly DisplayOptions options;
 	private readonly LayoutDraft draft;
+	private readonly Screen screen;
 	private readonly IJSRuntime js;
 	private String? error;
 	private IJSObjectReference? module;
@@ -32,13 +34,17 @@ public sealed partial class AdminPage : ComponentBase, IAsyncDisposable {
 	/// <param name="draft">
 	/// The changes made in the preview and not yet saved.
 	/// </param>
+	/// <param name="screen">
+	/// The device's screen, which the preview draws at.
+	/// </param>
 	/// <param name="js">
 	/// Lets the gallery's widgets be dragged into the preview.
 	/// </param>
-	public AdminPage(DefinitionStore store, DisplayOptions options, LayoutDraft draft, IJSRuntime js) {
+	public AdminPage(DefinitionStore store, DisplayOptions options, LayoutDraft draft, Screen screen, IJSRuntime js) {
 		this.store = store;
 		this.options = options;
 		this.draft = draft;
+		this.screen = screen;
 		this.js = js;
 	}
 
@@ -69,6 +75,16 @@ public sealed partial class AdminPage : ComponentBase, IAsyncDisposable {
 				return $"There is no layout named '{this.options.Layout}'.";
 			}
 			return this.error ?? $"{this.options.Layout} · Drag a widget to move it, or its corner to resize it.";
+		}
+	}
+
+	/// <summary>
+	/// The preview's size and scale: it draws at the device's screen, scaled to fit the editor's 1280×800 frame.
+	/// </summary>
+	public String PreviewStyle {
+		get {
+			var scale = Math.Min(1280.0 / this.screen.Width, 800.0 / this.screen.Height);
+			return String.Create(CultureInfo.InvariantCulture, $"width: {this.screen.Width}px; height: {this.screen.Height}px; transform: scale({scale:0.####})");
 		}
 	}
 
@@ -116,6 +132,7 @@ public sealed partial class AdminPage : ComponentBase, IAsyncDisposable {
 	public async ValueTask DisposeAsync() {
 		this.store.Changed -= this.Redraw;
 		this.draft.Changed -= this.Redraw;
+		this.screen.Changed -= this.Redraw;
 		if (this.module is not null) {
 			try {
 				await this.module.DisposeAsync();
@@ -128,6 +145,7 @@ public sealed partial class AdminPage : ComponentBase, IAsyncDisposable {
 	protected override void OnInitialized() {
 		this.store.Changed += this.Redraw;
 		this.draft.Changed += this.Redraw;
+		this.screen.Changed += this.Redraw;
 	}
 
 	/// <inheritdoc />

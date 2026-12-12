@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 
 namespace Porthole.Tests.Integration;
 
@@ -41,9 +42,56 @@ public sealed class AdminTests : IDisposable {
 		}
 	}
 
+	/// <summary>
+	/// The preview draws at the screen the Display reported, scaled to the editor's frame, so it wraps as the device
+	/// does.
+	/// </summary>
+	[Fact]
+	public async Task Admin_Preview_DrawsAtTheScreenTheDisplayReported() {
+		this.Write("layouts/main.xml", """<Layout name="main" columns="4" rows="3" />""");
+
+		await using (var server = await Server.Start(this.Settings())) {
+			using (var client = new HttpClient()) {
+				var before = await client.GetStringAsync(server.AdminUrl);
+				var reported = await client.PostAsJsonAsync(new Uri(server.DisplayUrl, "screen"), new { Width = 962, Height = 602 });
+				var after = await client.GetStringAsync(server.AdminUrl);
+
+				Assert.Contains("style=\"width: 1280px; height: 800px; transform: scale(1)\"", before);
+				Assert.Equal(HttpStatusCode.NoContent, reported.StatusCode);
+				Assert.Contains("style=\"width: 962px; height: 602px; transform: scale(1.3289)\"", after);
+			}
+		}
+	}
+
+	/// <summary>
+	/// A screen with no area is refused, and the preview keeps the last one it had.
+	/// </summary>
+	[Fact]
+	public async Task Admin_Preview_IgnoresAnEmptyScreen() {
+		this.Write("layouts/main.xml", """<Layout name="main" columns="4" rows="3" />""");
+
+		await using (var server = await Server.Start(this.Settings())) {
+			using (var client = new HttpClient()) {
+				var reported = await client.PostAsJsonAsync(new Uri(server.DisplayUrl, "screen"), new { Width = 0, Height = 602 });
+				var page = await client.GetStringAsync(server.AdminUrl);
+
+				Assert.Equal(HttpStatusCode.BadRequest, reported.StatusCode);
+				Assert.Contains("style=\"width: 1280px; height: 800px; transform: scale(1)\"", page);
+			}
+		}
+	}
+
 	/// <inheritdoc />
 	public void Dispose() {
 		Directory.Delete(this.folder, true);
+	}
+
+	private Settings Settings() {
+		return new Settings {
+			Display = new Address { Port = 0 },
+			Admin = new Address { Port = 0 },
+			DataFolder = this.folder,
+		};
 	}
 
 	private void Write(String relative, String content) {
