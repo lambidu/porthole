@@ -13,11 +13,14 @@
     </BuiCardBody>
     <BuiCardBody Class="overflow-auto p-0">
       <BuiList Class="list-group-flush">
-        <p:Group in="rows" by="row.project ?? 'Standalone'" as="group">
+        <p:Group in="rows" by="row.project ?? 'Standalone'" as="group" sort="group.key == 'Standalone' ? 0 : (pinned[group.key] ? 1 : 2)">
           <BuiListItem Class="{group.open ? 'list-row is-open' : 'list-row'}">
             <BuiButton Class="btn-ghost list-row-toggle" OnClick="{toggle(group.key)}">
               <BuiIcon Icon="{group.open ? 'chevron-down' : 'chevron-right'}" />
               <BuiText Class="mb-0 fw-medium text-break">{group.key}</BuiText>
+              <p:If test="pinned[group.key]">
+                <BuiIcon Icon="pin-angle-fill" Class="list-row-pin" />
+              </p:If>
             </BuiButton>
             <BuiText Class="list-row-status small text-body-secondary tabular-nums mb-0">{count(group.rows, 'state', 'running')} of {group.count} running</BuiText>
             <p:If test="group.key != 'Standalone'">
@@ -40,6 +43,9 @@
               </BuiButton>
               <p:If test="open[concat('menu ', group.key)]">
                 <BuiBox Column="true" Class="list-row-popover">
+                  <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{pin(group.key)}">
+                    <BuiIcon Icon="{pinned[group.key] ? 'pin-angle-fill' : 'pin-angle'}" />{pinned[group.key] ? 'Unpin' : 'Pin to top'}
+                  </BuiButton>
                   <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{settings.restartGroup}">
                     <BuiIcon Icon="arrow-clockwise" />Restart all
                     <p:Confirm>Restart {group.key}? Tap again</p:Confirm>

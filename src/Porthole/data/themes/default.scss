@@ -161,6 +161,12 @@ $list-group-border-color: #1f1f1f;
   color: $body-tertiary-color;
 }
 
+// The toggle sizes its own icon as the chevron; a pin beside the name keeps to the text's size.
+.list-row-toggle .bi.list-row-pin {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+}
+
 // Touch screens keep :hover after a tap, which would read as a selection.
 @media (hover: hover) {
   .btn-ghost:not(.list-row-toggle):hover,
