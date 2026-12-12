@@ -21,7 +21,7 @@ Thanks for helping. Porthole is small and opinionated, so a few rules keep it re
 
 ## Releases
 
-- Every merge into `dev` publishes a preview, such as `v0.2.0-preview.14`, on the
+- Every merge into `dev` publishes a preview, such as `v0.2.0-preview.202612121835`, on the
   [releases page](https://github.com/lambidu/porthole/releases).
 - Every merge into `main` publishes the release named by `VersionPrefix` in
   `Directory.Build.props`, following [semantic versioning](https://semver.org/). The pull request
