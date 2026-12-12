@@ -1,0 +1,56 @@
+name: Release
+
+# A merge into dev publishes a preview, and a merge into main publishes the release, each after the merged code builds
+# and passes its tests again. The version is VersionPrefix in Directory.Build.props.
+on:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/Porthole.slnx
+      - run: dotnet test src/Porthole.slnx --no-build
+      - name: Work out the version
+        id: version
+        run: |
+          prefix=$(dotnet msbuild src/Porthole -getProperty:VersionPrefix)
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            version="$prefix"
+            if gh release view "v$version" > /dev/null 2>&1; then
+              echo "::error::v$version is already released. Raise VersionPrefix in Directory.Build.props."
+              exit 1
+            fi
+          else
+            version="$prefix-preview.$GITHUB_RUN_NUMBER"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        run: |
+          version=${{ steps.version.outputs.version }}
+          dotnet publish src/Porthole -c Release -p:Version="$version" -o out/porthole
+          tar czf "porthole-$version.tar.gz" -C out porthole
+      - name: Create the GitHub release
+        run: |
+          version=${{ steps.version.outputs.version }}
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            gh release create "v$version" "porthole-$version.tar.gz" --target "$GITHUB_SHA" --title "Porthole $version" --generate-notes --latest
+          else
+            gh release create "v$version" "porthole-$version.tar.gz" --target "$GITHUB_SHA" --title "Porthole $version" --generate-notes --prerelease
+          fi

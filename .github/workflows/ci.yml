@@ -25,3 +25,13 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build src/Porthole.slnx
       - run: dotnet test src/Porthole.slnx --no-build
+      - name: The version is not released yet
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(dotnet msbuild src/Porthole -getProperty:VersionPrefix)
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::v$version is already released. Raise VersionPrefix in Directory.Build.props."
+            exit 1
+          fi
