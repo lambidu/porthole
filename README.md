@@ -147,8 +147,8 @@ Admin addresses, the data folder and the layout to show.
 ## Development
 
 ```sh
-dotnet build Porthole.slnx
-dotnet test Porthole.slnx
+dotnet build src/Porthole.slnx
+dotnet test src/Porthole.slnx
 ```
 
 | Project | What it is |

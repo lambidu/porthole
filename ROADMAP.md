@@ -11,7 +11,7 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
     - [ ] It runs in the device's WebView over `adb reverse`, and updates live
     - [ ] The minimum WebView version is written into `SPEC.md`
   - [ ] The PC's CPU, RAM, GPU and temperatures show on the Display
-    - [ ] The solution builds: `Porthole.slnx`, shared build and package settings, a host and test projects
+    - [ ] The solution builds: `src/Porthole.slnx`, shared build and package settings, a host and test projects
     - [ ] The host serves the Display and the Admin on their configured addresses, each checking `Host` and `Origin`
     - [ ] The Display and the Admin can share one host and port under different paths
     - [ ] The definition store loads, validates and watches definition files, and keeps the last good version of each
