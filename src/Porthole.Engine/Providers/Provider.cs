@@ -8,7 +8,8 @@ namespace Porthole.Engine.Providers;
 /// </summary>
 public sealed class Provider {
 
-	private Provider(String name, Output[] outputs, Implementation[] implementations) {
+	private Provider(String name, Output[] outputs, Implementation[] implementations, ProviderAction[] actions) {
+		this.Actions = actions;
 		this.Name = name;
 		this.Outputs = outputs;
 		this.Implementations = implementations;
@@ -23,6 +24,11 @@ public sealed class Provider {
 	/// The outputs its contract promises.
 	/// </summary>
 	public IReadOnlyList<Output> Outputs { get; }
+
+	/// <summary>
+	/// The actions its contract declares.
+	/// </summary>
+	public IReadOnlyList<ProviderAction> Actions { get; }
 
 	/// <summary>
 	/// The ways of fulfilling the contract, in the order they are tried.
@@ -56,11 +62,15 @@ public sealed class Provider {
 			return new Output(reader.Required(element, "name"), reader.Enum<Shape>(element, "shape"), reader.Optional(element, "unit") ?? String.Empty, reader.Number(element, "max"), reader.List(element, "columns"));
 		}).ToArray();
 
+		var actions = root.Element("Actions")?.Elements("Action").Select((element) => {
+			return new ProviderAction(reader.Required(element, "name"), reader.List(element, "params"), reader.Optional(element, "destructive") == "true");
+		}).ToArray() ?? [];
+
 		var implementations = root.Elements("Implementation").Select((element) => {
-			return Provider.ParseImplementation(reader, element, outputs);
+			return Provider.ParseImplementation(reader, element, outputs, actions);
 		}).ToArray();
 
-		return new Provider(name, outputs, implementations);
+		return new Provider(name, outputs, implementations, actions);
 	}
 
 	/// <summary>
@@ -94,7 +104,7 @@ public sealed class Provider {
 		}
 	}
 
-	private static Implementation ParseImplementation(Reader reader, XElement element, Output[] outputs) {
+	private static Implementation ParseImplementation(Reader reader, XElement element, Output[] outputs, ProviderAction[] actions) {
 		var type = reader.Enum<ProviderType>(element, "type");
 		var file = element.Element("File");
 		var command = element.Element("Command");
@@ -157,6 +167,24 @@ public sealed class Provider {
 				return argument.Value;
 			})],
 			Fills = fills,
+			Runs = [.. element.Elements("Run").Select((run) => {
+				var action = reader.Required(run, "action");
+				if (!actions.Any((candidate) => {
+					return candidate.Name == action;
+				})) {
+					throw reader.Error(run, $"There is no action '{action}' in the contract.");
+				}
+				var program = reader.Optional(run, "program");
+				return new RunRule(
+					action,
+					program is null ? reader.Required(run, "method") : null,
+					program is null ? reader.Required(run, "path") : String.Empty,
+					program,
+					[.. run.Elements("Arg").Select((argument) => {
+						return argument.Value;
+					})]
+				);
+			})],
 		};
 	}
 }

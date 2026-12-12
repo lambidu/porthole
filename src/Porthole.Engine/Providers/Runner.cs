@@ -121,7 +121,7 @@ public sealed class Runner {
 			if (implementation.Type == ProviderType.File) {
 				raw = await File.ReadAllTextAsync(implementation.Path).ConfigureAwait(false);
 			} else if (implementation.Type == ProviderType.Command) {
-				raw = await this.RunCommand(implementation).ConfigureAwait(false);
+				raw = await this.RunCommand(implementation.Program, implementation.Arguments, implementation.Timeout).ConfigureAwait(false);
 			} else {
 				foreach (var path in implementation.Fills.Select((fill) => {
 					return fill.Get;
@@ -186,6 +186,67 @@ public sealed class Runner {
 		}
 	}
 
+	/// <summary>
+	/// Runs one of the provider's actions with the chosen implementation.
+	/// </summary>
+	/// <param name="action">
+	/// The action's name.
+	/// </param>
+	/// <param name="arguments">
+	/// Its arguments, by param name, each a single value.
+	/// </param>
+	/// <returns>
+	/// A task that completes when the action has run.
+	/// </returns>
+	/// <exception cref="InvalidOperationException">
+	/// The action is not declared, or it failed.
+	/// </exception>
+	public async Task RunAction(String action, IReadOnlyDictionary<String, String> arguments) {
+		ArgumentNullException.ThrowIfNull(action);
+		ArgumentNullException.ThrowIfNull(arguments);
+
+		var implementation = this.Implementation ?? throw new InvalidOperationException($"'{this.Provider.Name}' has no implementation for this machine.");
+		var declared = this.Provider.Actions.FirstOrDefault((candidate) => {
+			return candidate.Name == action;
+		}) ?? throw new InvalidOperationException($"'{this.Provider.Name}' declares no action '{action}'.");
+		var rule = implementation.Runs.FirstOrDefault((candidate) => {
+			return candidate.Action == action;
+		}) ?? throw new InvalidOperationException($"'{this.Provider.Name}' cannot run '{action}' on this machine.");
+
+		// Only the declared params are filled in, each as one value: escaped in a path, one argument in a command.
+		String Substitute(String template, Boolean escape) {
+			foreach (var name in declared.Params) {
+				var value = arguments.GetValueOrDefault(name) ?? throw new InvalidOperationException($"'{action}' needs a value for '{name}'.");
+				template = template.Replace($"{{{name}}}", escape ? Uri.EscapeDataString(value) : value, StringComparison.Ordinal);
+			}
+			return template;
+		}
+
+		if (rule.Program is not null) {
+			await this.RunCommand(rule.Program, [.. rule.Arguments.Select((argument) => {
+				return Substitute(argument, false);
+			})], implementation.Timeout).ConfigureAwait(false);
+			return;
+		}
+		var client = Runner.Client(implementation.Socket);
+		using (var timeout = new CancellationTokenSource(implementation.Timeout)) {
+			using (var request = new HttpRequestMessage(new HttpMethod(rule.Method!), Substitute(rule.Path, true))) {
+				HttpResponseMessage response;
+				try {
+					response = await client.SendAsync(request, timeout.Token).ConfigureAwait(false);
+				} catch (Exception error) when (error is HttpRequestException or OperationCanceledException) {
+					throw new InvalidOperationException($"'{action}' failed: {error.Message}", error);
+				}
+				using (response) {
+					if (!response.IsSuccessStatusCode) {
+						var body = await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false);
+						throw new InvalidOperationException($"'{action}' failed with {(Int32)response.StatusCode}: {body.Trim()}");
+					}
+				}
+			}
+		}
+	}
+
 	private void StoreTable(Fill fill, String raw, DateTimeOffset now) {
 		List<IReadOnlyDictionary<String, Object?>> rows;
 		using (var document = JsonDocument.Parse(raw)) {
@@ -229,7 +290,18 @@ public sealed class Runner {
 	}
 
 	private static async Task<String> Request(Implementation implementation, String path) {
-		var client = Runner.Clients.GetOrAdd(implementation.Socket, (socket) => {
+		var client = Runner.Client(implementation.Socket);
+		using (var timeout = new CancellationTokenSource(implementation.Timeout)) {
+			try {
+				return await client.GetStringAsync(path, timeout.Token).ConfigureAwait(false);
+			} catch (OperationCanceledException) {
+				throw new InvalidOperationException($"'{path}' took longer than {implementation.Timeout.TotalMilliseconds:0} ms and was stopped.");
+			}
+		}
+	}
+
+	private static HttpClient Client(String socketPath) {
+		return Runner.Clients.GetOrAdd(socketPath, (socket) => {
 			return new HttpClient(new SocketsHttpHandler {
 				ConnectCallback = async (context, cancellation) => {
 					var connection = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
@@ -247,13 +319,6 @@ public sealed class Runner {
 				Timeout = Timeout.InfiniteTimeSpan,
 			};
 		});
-		using (var timeout = new CancellationTokenSource(implementation.Timeout)) {
-			try {
-				return await client.GetStringAsync(path, timeout.Token).ConfigureAwait(false);
-			} catch (OperationCanceledException) {
-				throw new InvalidOperationException($"'{path}' took longer than {implementation.Timeout.TotalMilliseconds:0} ms and was stopped.");
-			}
-		}
 	}
 
 	private void Fail(String output, String error) {
@@ -266,31 +331,31 @@ public sealed class Runner {
 		this.Changed?.Invoke(state);
 	}
 
-	private async Task<String> RunCommand(Implementation implementation) {
-		var program = this.tools.Find(implementation.Program) ?? throw new InvalidOperationException($"'{implementation.Program}' was not found on the tool path.");
+	private async Task<String> RunCommand(String name, IEnumerable<String> arguments, TimeSpan limit) {
+		var program = this.tools.Find(name) ?? throw new InvalidOperationException($"'{name}' was not found on the tool path.");
 		var start = new ProcessStartInfo(program) {
 			RedirectStandardOutput = true,
 			RedirectStandardError = true,
 			UseShellExecute = false,
 		};
-		foreach (var argument in implementation.Arguments) {
+		foreach (var argument in arguments) {
 			start.ArgumentList.Add(argument);
 		}
 
 		using (var process = Process.Start(start) ?? throw new InvalidOperationException($"'{program}' did not start.")) {
-			using (var timeout = new CancellationTokenSource(implementation.Timeout)) {
+			using (var timeout = new CancellationTokenSource(limit)) {
 				try {
 					var reading = Runner.ReadLimited(process.StandardOutput, timeout.Token);
 					await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
 					var output = await reading.ConfigureAwait(false);
 					if (process.ExitCode != 0) {
 						var error = await process.StandardError.ReadToEndAsync(timeout.Token).ConfigureAwait(false);
-						throw new InvalidOperationException($"'{implementation.Program}' exited with {process.ExitCode}: {error.Trim()}");
+						throw new InvalidOperationException($"'{name}' exited with {process.ExitCode}: {error.Trim()}");
 					}
 					return output;
 				} catch (OperationCanceledException) {
 					process.Kill(true);
-					throw new InvalidOperationException($"'{implementation.Program}' took longer than {implementation.Timeout.TotalMilliseconds:0} ms and was stopped.");
+					throw new InvalidOperationException($"'{name}' took longer than {limit.TotalMilliseconds:0} ms and was stopped.");
 				}
 			}
 		}

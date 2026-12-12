@@ -51,6 +51,11 @@ public sealed class Implementation {
 	public String[] Arguments { get; init; } = [];
 
 	/// <summary>
+	/// How it runs each action.
+	/// </summary>
+	public RunRule[] Runs { get; init; } = [];
+
+	/// <summary>
 	/// How it fills each output.
 	/// </summary>
 	public required Fill[] Fills { get; init; }

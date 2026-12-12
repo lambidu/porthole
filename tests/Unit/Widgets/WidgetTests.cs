@@ -174,6 +174,101 @@ public sealed class WidgetTests {
 		Assert.DoesNotContain("<b>", html);
 	}
 
+	/// <summary>
+	/// <c>p:Group</c> repeats its children for every group of rows sharing a value, with the group's key and count.
+	/// </summary>
+	[Fact]
+	public async Task Render_Group_GroupsRowsWithCounts() {
+		var html = await WidgetTests.RenderTable("""
+			<Widget name="w" accepts="Table">
+				<p:Group in="rows" by="row.project ?? 'other'" as="group"><BuiText>[{group.key}:{group.count}]</BuiText></p:Group>
+			</Widget>
+			""", null);
+
+		Assert.Contains("[storefront:2]", html);
+		Assert.Contains("[other:1]", html);
+	}
+
+	/// <summary>
+	/// A group is closed until the placement opens it; an open one lists its rows.
+	/// </summary>
+	[Fact]
+	public async Task Render_Group_OpenListsItsRows() {
+		var context = new WidgetContext(new Object());
+		context.Toggle("storefront");
+
+		var html = await WidgetTests.RenderTable("""
+			<Widget name="w" accepts="Table">
+				<p:Group in="rows" by="row.project ?? 'other'" as="group">
+					<p:If test="group.open"><p:Each in="group.rows" as="row"><BuiText>[{row.name}]</BuiText></p:Each></p:If>
+				</p:Group>
+			</Widget>
+			""", context);
+
+		Assert.Contains("[blog]", html);
+		Assert.Contains("[shop]", html);
+		Assert.DoesNotContain("[solo]", html);
+	}
+
+	/// <summary>
+	/// The button of a destructive action waiting for its second tap says so, in place of its own content.
+	/// </summary>
+	[Fact]
+	public async Task Render_ConfirmingAction_AsksForSecondTap() {
+		var context = new WidgetContext(new Object());
+		context.Tap("docker.stop(container: row.id)|a1", true, DateTimeOffset.Now);
+
+		var html = await WidgetTests.RenderTable("""
+			<Widget name="w" accepts="Table">
+				<p:Param name="stop" type="action" />
+				<p:Each in="rows" as="row"><BuiButton OnClick="{settings.stop}">Stop {row.name}</BuiButton></p:Each>
+			</Widget>
+			""", context);
+
+		Assert.Contains("Tap again to stop", html);
+		Assert.Contains("Stop shop", html);
+		Assert.DoesNotContain("Stop blog", html);
+	}
+
+	/// <summary>
+	/// A click is set to a display action or to an action param, nothing else.
+	/// </summary>
+	[Theory]
+	[InlineData("{settings.title}")]
+	[InlineData("{row.id}")]
+	[InlineData("plain")]
+	public void Parse_ClickNotAnAction_Fails(String click) {
+		var error = Assert.Throws<DefinitionException>(() => {
+			WidgetTests.Parse($"""
+				<Widget name="w" accepts="Table">
+					<p:Param name="title" type="text" />
+					<BuiButton OnClick="{click}">x</BuiButton>
+				</Widget>
+				""");
+		});
+
+		Assert.Contains("OnClick", error.Message);
+	}
+
+	private static async Task<String> RenderTable(String xml, WidgetContext? context) {
+		var widget = WidgetTests.Parse(xml);
+		var scope = new Scope();
+		scope.Values["rows"] = new List<Object?> {
+			new Dictionary<String, Object?> { ["id"] = "a1", ["name"] = "blog", ["project"] = "storefront" },
+			new Dictionary<String, Object?> { ["id"] = "b2", ["name"] = "shop", ["project"] = "storefront" },
+			new Dictionary<String, Object?> { ["id"] = "c3", ["name"] = "solo", ["project"] = null },
+		};
+		scope.Values["settings"] = new Dictionary<String, Object?> { ["stop"] = "docker.stop(container: row.id)" };
+		await using (var renderer = new HtmlRenderer(new ServiceCollection().BuildServiceProvider(), NullLoggerFactory.Instance)) {
+			return await renderer.Dispatcher.InvokeAsync(async () => {
+				var output = await renderer.RenderComponentAsync<Host>(ParameterView.FromDictionary(new Dictionary<String, Object?> {
+					[nameof(Host.Content)] = widget.Render(scope, context),
+				}));
+				return output.ToHtmlString();
+			});
+		}
+	}
+
 	private static Widget Parse(String xml) {
 		return Widget.Parse(xml, "w.xml", WidgetTests.Kit);
 	}

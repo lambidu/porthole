@@ -1,8 +1,10 @@
 using System.Collections;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Porthole.Engine.Definitions;
 using Porthole.Engine.Expressions;
 using Porthole.Engine.Providers;
@@ -12,7 +14,7 @@ namespace Porthole.Engine.Widgets;
 /// <summary>
 /// A widget definition: a tree of kit components and engine elements that renders one output of the shape it accepts.
 /// </summary>
-public sealed class Widget {
+public sealed partial class Widget {
 	private Node[] content = [];
 
 	/// <summary>
@@ -56,18 +58,19 @@ public sealed class Widget {
 		var reader = new Reader(file);
 		var root = reader.Root(xml, "Widget");
 		var param = Reader.Engine + "Param";
+		WidgetParam[] parameters = [.. root.Elements(param).Select((element) => {
+			return new WidgetParam(
+				reader.Required(element, "name"),
+				reader.Enum<ParamType>(element, "type"),
+				reader.Optional(element, "default") ?? String.Empty,
+				reader.List(element, "options")
+			);
+		})];
 		return new Widget {
 			Name = reader.Required(root, "name"),
 			Accepts = reader.Enum<Shape>(root, "accepts"),
-			Params = [.. root.Elements(param).Select((element) => {
-				return new WidgetParam(
-					reader.Required(element, "name"),
-					reader.Enum<ParamType>(element, "type"),
-					reader.Optional(element, "default") ?? String.Empty,
-					reader.List(element, "options")
-				);
-			})],
-			content = Widget.ReadNodes(reader, kit, root.Nodes().Where((node) => {
+			Params = parameters,
+			content = Widget.ReadNodes(reader, kit, parameters, root.Nodes().Where((node) => {
 				return node is not XElement element || element.Name != param;
 			})),
 		};
@@ -79,27 +82,39 @@ public sealed class Widget {
 	/// <param name="scope">
 	/// The data context: the output's fields, <c>settings</c> and <c>now</c>.
 	/// </param>
+	/// <param name="context">
+	/// The placement's open groups and pending action, and where clicks go; null renders without clicks.
+	/// </param>
 	/// <returns>
 	/// The rendered widget.
 	/// </returns>
-	public RenderFragment Render(Scope scope) {
+	public RenderFragment Render(Scope scope, WidgetContext? context = null) {
 		ArgumentNullException.ThrowIfNull(scope);
 
-		return Widget.Fragment(this.content, scope);
+		return Widget.Fragment(this.content, scope, context);
 	}
 
-	private static RenderFragment Fragment(Node[] nodes, Scope scope) {
+	private static RenderFragment Fragment(Node[] nodes, Scope scope, WidgetContext? context) {
 		return (builder) => {
 			// Every node gets a region of its own, so the sequence numbers inside it never clash with a sibling's.
 			foreach (var node in nodes) {
 				builder.OpenRegion(0);
-				node.Render(builder, scope);
+				node.Render(builder, scope, context);
 				builder.CloseRegion();
 			}
 		};
 	}
 
-	private static Node[] ReadNodes(Reader reader, KitRegistry kit, IEnumerable<XNode> nodes) {
+	private static Scope With(Scope scope, String name, Object? value) {
+		var inner = new Scope { Now = scope.Now, Samples = scope.Samples };
+		foreach (var (key, existing) in scope.Values) {
+			inner.Values[key] = existing;
+		}
+		inner.Values[name] = value;
+		return inner;
+	}
+
+	private static Node[] ReadNodes(Reader reader, KitRegistry kit, WidgetParam[] parameters, IEnumerable<XNode> nodes) {
 		var read = new List<Node>();
 		foreach (var node in nodes) {
 			if (node is XText text) {
@@ -112,9 +127,11 @@ public sealed class Widget {
 				continue;
 			}
 			if (element.Name == Reader.Engine + "Each") {
-				read.Add(new EachNode(reader.Expression(element, "in"), reader.Required(element, "as"), Widget.ReadNodes(reader, kit, element.Nodes())));
+				read.Add(new EachNode(reader.Expression(element, "in"), reader.Required(element, "as"), Widget.ReadNodes(reader, kit, parameters, element.Nodes())));
+			} else if (element.Name == Reader.Engine + "Group") {
+				read.Add(new GroupNode(reader.Expression(element, "in"), reader.Expression(element, "by"), reader.Required(element, "as"), Widget.ReadNodes(reader, kit, parameters, element.Nodes())));
 			} else if (element.Name == Reader.Engine + "If") {
-				read.Add(new IfNode(reader.Expression(element, "test"), Widget.ReadNodes(reader, kit, element.Nodes())));
+				read.Add(new IfNode(reader.Expression(element, "test"), Widget.ReadNodes(reader, kit, parameters, element.Nodes())));
 			} else if (element.Name.Namespace == Reader.Engine) {
 				throw reader.Error(element, $"<p:{element.Name.LocalName}> is not an engine element here.");
 			} else {
@@ -132,8 +149,24 @@ public sealed class Widget {
 					if (type == typeof(RenderFragment)) {
 						throw reader.Error(attribute, $"'{parameter}' is content: write it as a child element <{parameter}>.");
 					}
-					if (type == typeof(EventCallback) || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(EventCallback<>)) {
-						throw reader.Error(attribute, $"'{parameter}' runs an action, and actions are not available yet.");
+					if (type == typeof(EventCallback) || type == typeof(EventCallback<MouseEventArgs>)) {
+						var text = attribute.Value.Trim();
+						var binding = text.Length > 1 && text[0] == '{' && text[^1] == '}' ? text[1..^1].Trim() : String.Empty;
+						var toggle = Widget.ToggleShape().Match(binding);
+						if (toggle.Success) {
+							try {
+								return new Attribute(parameter, type, null, null) { Toggle = Expression.Parse(toggle.Groups["key"].Value) };
+							} catch (ExpressionException error) {
+								throw reader.Error(attribute, error.Message);
+							}
+						}
+						var setting = Widget.SettingShape().Match(binding);
+						if (setting.Success && parameters.Any((candidate) => {
+							return candidate.Name == setting.Groups["name"].Value && candidate.Type == ParamType.Action;
+						})) {
+							return new Attribute(parameter, type, null, null) { Setting = setting.Groups["name"].Value };
+						}
+						throw reader.Error(attribute, $"{parameter} takes a display action such as {{toggle(group.key)}}, or a param of type action such as {{settings.rowAction}}.");
 					}
 					var template = reader.Template(attribute, attribute.Value);
 					if (!template.IsConstant) {
@@ -159,9 +192,9 @@ public sealed class Widget {
 					component.Type,
 					attributes,
 					[.. fragments.Select((fragment) => {
-						return (fragment.Name.LocalName, Widget.ReadNodes(reader, kit, fragment.Nodes()));
+						return (fragment.Name.LocalName, Widget.ReadNodes(reader, kit, parameters, fragment.Nodes()));
 					})],
-					fragments.Length > 0 ? [] : Widget.ReadNodes(reader, kit, element.Nodes())
+					fragments.Length > 0 ? [] : Widget.ReadNodes(reader, kit, parameters, element.Nodes())
 				));
 			}
 		}
@@ -196,53 +229,124 @@ public sealed class Widget {
 		return System.Convert.ChangeType(number.Value, target, CultureInfo.InvariantCulture);
 	}
 
+	[GeneratedRegex(@"^toggle\((?<key>.+)\)$", RegexOptions.Singleline)]
+	private static partial Regex ToggleShape();
+
+	[GeneratedRegex(@"^settings\.(?<name>\w+)$")]
+	private static partial Regex SettingShape();
+
 	private abstract class Node {
-		public abstract void Render(RenderTreeBuilder builder, Scope scope);
+		public abstract void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context);
 	}
 
 	private sealed class TextNode(Template template) : Node {
-		public override void Render(RenderTreeBuilder builder, Scope scope) {
+		public override void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context) {
 			builder.AddContent(0, template.Render(scope));
 		}
 	}
 
 	private sealed class EachNode(Expression items, String name, Node[] children) : Node {
-		public override void Render(RenderTreeBuilder builder, Scope scope) {
+		public override void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context) {
 			if (items.Evaluate(scope) is not IEnumerable list || list is String) {
 				return;
 			}
 			foreach (var item in list) {
-				var itemScope = new Scope { Now = scope.Now, Samples = scope.Samples };
-				foreach (var (key, value) in scope.Values) {
-					itemScope.Values[key] = value;
-				}
-				itemScope.Values[name] = item;
 				builder.OpenRegion(0);
-				Widget.Fragment(children, itemScope)(builder);
+				Widget.Fragment(children, Widget.With(scope, name, item), context)(builder);
+				builder.CloseRegion();
+			}
+		}
+	}
+
+	private sealed class GroupNode(Expression items, Expression by, String name, Node[] children) : Node {
+		public override void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context) {
+			if (items.Evaluate(scope) is not IEnumerable list || list is String) {
+				return;
+			}
+			var groups = new Dictionary<String, List<Object?>>();
+			foreach (var row in list) {
+				var key = Values.Text(by.Evaluate(Widget.With(scope, "row", row)), null);
+				if (!groups.TryGetValue(key, out var rows)) {
+					rows = [];
+					groups[key] = rows;
+				}
+				rows.Add(row);
+			}
+			foreach (var (key, rows) in groups.OrderBy((group) => {
+				return group.Key;
+			}, StringComparer.OrdinalIgnoreCase)) {
+				var group = new Dictionary<String, Object?> {
+					["key"] = key,
+					["rows"] = rows,
+					["count"] = (Double)rows.Count,
+					["open"] = context?.IsOpen(key) ?? false,
+				};
+				builder.OpenRegion(0);
+				Widget.Fragment(children, Widget.With(scope, name, group), context)(builder);
 				builder.CloseRegion();
 			}
 		}
 	}
 
 	private sealed class IfNode(Expression test, Node[] children) : Node {
-		public override void Render(RenderTreeBuilder builder, Scope scope) {
+		public override void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context) {
 			if (Values.Truth(test.Evaluate(scope))) {
-				Widget.Fragment(children, scope)(builder);
+				Widget.Fragment(children, scope, context)(builder);
 			}
 		}
 	}
 
 	private sealed class ComponentNode(Type type, Attribute[] attributes, (String Name, Node[] Nodes)[] fragments, Node[] children) : Node {
-		public override void Render(RenderTreeBuilder builder, Scope scope) {
+		public override void Render(RenderTreeBuilder builder, Scope scope, WidgetContext? context) {
 			var parameters = new Dictionary<String, Object?>();
+			var confirming = default(String);
 			foreach (var attribute in attributes) {
+				if (attribute.Toggle is not null || attribute.Setting is not null) {
+					if (context is null) {
+						continue;
+					}
+					Func<Task> click;
+					if (attribute.Toggle is not null) {
+						var key = Values.Text(attribute.Toggle.Evaluate(scope), null);
+						click = () => {
+							context.Toggle(key);
+							return Task.CompletedTask;
+						};
+					} else {
+						var text = Values.Text((scope.Values.GetValueOrDefault("settings") as IReadOnlyDictionary<String, Object?>)?.GetValueOrDefault(attribute.Setting!), null);
+						if (String.IsNullOrWhiteSpace(text)) {
+							continue;
+						}
+						var call = ActionCall.Parse(text);
+						var arguments = call.Arguments.ToDictionary((argument) => {
+							return argument.Key;
+						}, (argument) => {
+							return Values.Text(argument.Value.Evaluate(scope), null);
+						});
+						var key = $"{text}|{String.Join("|", arguments.Values)}";
+						if (context.Confirming(DateTimeOffset.UtcNow) == key) {
+							confirming = call.Action;
+						}
+						click = () => {
+							return context.Run(call, arguments, key);
+						};
+					}
+					parameters[attribute.Name] = attribute.Type == typeof(EventCallback)
+						? EventCallback.Factory.Create(context.Receiver, click)
+						: EventCallback.Factory.Create<MouseEventArgs>(context.Receiver, click);
+					continue;
+				}
 				parameters[attribute.Name] = attribute.Template is null ? attribute.Constant : Widget.Convert(attribute.Template.Evaluate(scope), attribute.Type);
 			}
 			foreach (var (name, nodes) in fragments) {
-				parameters[name] = Widget.Fragment(nodes, scope);
+				parameters[name] = Widget.Fragment(nodes, scope, context);
 			}
-			if (children.Length > 0) {
-				parameters["ChildContent"] = Widget.Fragment(children, scope);
+			if (confirming is not null) {
+				parameters["ChildContent"] = (RenderFragment)((confirm) => {
+					confirm.AddContent(0, $"Tap again to {confirming}");
+				});
+			} else if (children.Length > 0) {
+				parameters["ChildContent"] = Widget.Fragment(children, scope, context);
 			}
 			builder.OpenComponent<DynamicComponent>(0);
 			builder.AddComponentParameter(1, nameof(DynamicComponent.Type), type);
@@ -251,5 +355,9 @@ public sealed class Widget {
 		}
 	}
 
-	private sealed record Attribute(String Name, Type Type, Template? Template, Object? Constant);
+	private sealed record Attribute(String Name, Type Type, Template? Template, Object? Constant) {
+		public Expression? Toggle { get; init; }
+
+		public String? Setting { get; init; }
+	}
 }
