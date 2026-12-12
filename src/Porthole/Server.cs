@@ -1,7 +1,13 @@
+using Blazorify.Bootstrap;
+using Blazorify.Charts;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Porthole.Admin;
 using Porthole.Display;
+using Porthole.Engine.Definitions;
+using Porthole.Engine.Providers;
+using Porthole.Engine.Themes;
+using Porthole.Engine.Widgets;
 
 namespace Porthole;
 
@@ -10,10 +16,14 @@ namespace Porthole;
 /// forwarded to the device never serves the Admin.
 /// </summary>
 public sealed class Server : IAsyncDisposable {
+	private readonly DefinitionStore store;
+	private readonly ProviderHost host;
 	private readonly WebApplication display;
 	private readonly WebApplication admin;
 
-	private Server(WebApplication display, WebApplication admin) {
+	private Server(DefinitionStore store, ProviderHost host, WebApplication display, WebApplication admin) {
+		this.store = store;
+		this.host = host;
 		this.display = display;
 		this.admin = admin;
 	}
@@ -32,7 +42,7 @@ public sealed class Server : IAsyncDisposable {
 	/// Builds and starts both UIs on their addresses.
 	/// </summary>
 	/// <param name="settings">
-	/// The addresses to listen on.
+	/// The addresses to listen on, the data folder and the layout to show.
 	/// </param>
 	/// <returns>
 	/// The started server.
@@ -40,7 +50,20 @@ public sealed class Server : IAsyncDisposable {
 	public static async Task<Server> Start(Settings settings) {
 		ArgumentNullException.ThrowIfNull(settings);
 
-		var server = new Server(Server.Build<DisplayApp>(settings.Display), Server.Build<AdminApp>(settings.Admin));
+		var store = new DefinitionStore(settings.DataFolder, new KitRegistry([typeof(BuiCard).Assembly, typeof(Sparkline).Assembly]));
+		store.Load();
+		store.Watch();
+		var host = new ProviderHost(store, ToolPath.FromEnvironment([]), ProviderHost.CurrentOs);
+		var themes = new ThemeCompiler(settings.DataFolder);
+		// Both UIs share one store and one provider host, so the Admin and the Display show the same values from
+		// the same runners.
+		void Share(IServiceCollection services) {
+			services.AddSingleton(store);
+			services.AddSingleton(host);
+			services.AddSingleton(themes);
+			services.AddSingleton(new DisplayOptions { Layout = settings.Layout });
+		}
+		var server = new Server(store, host, Server.Build<DisplayApp>(settings.Display, Share), Server.Build<AdminApp>(settings.Admin, Share));
 		await server.display.StartAsync().ConfigureAwait(false);
 		await server.admin.StartAsync().ConfigureAwait(false);
 		server.DisplayUrl = Server.BoundUrl(server.display, settings.Display);
@@ -62,9 +85,11 @@ public sealed class Server : IAsyncDisposable {
 	public async ValueTask DisposeAsync() {
 		await this.display.DisposeAsync().ConfigureAwait(false);
 		await this.admin.DisposeAsync().ConfigureAwait(false);
+		await this.host.DisposeAsync().ConfigureAwait(false);
+		this.store.Dispose();
 	}
 
-	private static WebApplication Build<TRoot>(Address address) {
+	private static WebApplication Build<TRoot>(Address address, Action<IServiceCollection> share) {
 		var builder = WebApplication.CreateBuilder(new WebApplicationOptions {
 			ApplicationName = typeof(Server).Assembly.GetName().Name,
 			ContentRootPath = AppContext.BaseDirectory,
@@ -74,6 +99,7 @@ public sealed class Server : IAsyncDisposable {
 		// points at them, and the host reads it only outside Development unless asked to.
 		builder.WebHost.UseStaticWebAssets();
 		builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+		share(builder.Services);
 
 		var app = builder.Build();
 		var path = address.Path.TrimEnd('/');
@@ -83,6 +109,9 @@ public sealed class Server : IAsyncDisposable {
 		app.UseMiddleware<OwnOriginOnly>();
 		app.UseAntiforgery();
 		app.MapStaticAssets();
+		app.MapGet("/themes/{name}.css", (String name, ThemeCompiler themes) => {
+			return themes.Find(name) is Theme theme ? Results.Text(theme.Css, "text/css") : Results.NotFound();
+		});
 		app.MapRazorComponents<TRoot>().AddInteractiveServerRenderMode();
 		return app;
 	}

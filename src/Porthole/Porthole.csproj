@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Porthole.Admin\Porthole.Admin.csproj" />
     <ProjectReference Include="..\Porthole.Display\Porthole.Display.csproj" />
+    <ProjectReference Include="..\Porthole.Engine\Porthole.Engine.csproj" />
   </ItemGroup>
 
 </Project>

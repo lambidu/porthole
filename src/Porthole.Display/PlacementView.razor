@@ -1,0 +1,17 @@
+@namespace Porthole.Display
+
+<section class="placement" data-widget="@this.Placement.Widget" data-state="@this.State" style="grid-column: @(this.Placement.X + 1) / span @this.Placement.W; grid-row: @(this.Placement.Y + 1) / span @this.Placement.H">
+	@if (this.Problem is String problem)
+	{
+		<p class="placement-error">@problem</p>
+	}
+	else if (this.Content is RenderFragment content)
+	{
+		<ErrorBoundary>
+			<ChildContent>@content</ChildContent>
+			<ErrorContent Context="error">
+				<p class="placement-error">@error.Message</p>
+			</ErrorContent>
+		</ErrorBoundary>
+	}
+</section>

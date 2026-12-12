@@ -7,13 +7,16 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<base href="@this.BaseHref" />
+	<link rel="stylesheet" href="@Assets["_content/Porthole.Display/display.css"]" />
 	<ImportMap />
 	<HeadOutlet @rendermode="InteractiveServer" />
 </head>
 
 <body>
 	<DisplayRoutes @rendermode="InteractiveServer" />
+	<div id="components-reconnect-modal" data-nosnippet></div>
 	<script src="@Assets["_framework/blazor.web.js"]"></script>
+	<script src="@Assets["_content/Porthole.Display/display.js"]"></script>
 </body>
 
 </html>
