@@ -79,7 +79,8 @@ The code, the definition files and the UI use these names, and only these.
 | Provider host | the part of the server that runs every provider |
 | Runner | the provider host's worker for one provider: it fetches, extracts and stores |
 | Kit | the compiled component library widgets are built from (Blazorify.Bootstrap, Charts) |
-| Engine element | a `p:` element in a widget that is not a kit component: `Each`, `If`, `Param` |
+| Engine element | a `p:` element in a widget that is not a kit component: `Each`, `Group`, `If`, `Param` |
+| Group | rows of a Table that share a value, such as containers of one compose project, shown together and opened or closed on the Display |
 | Widget | a definition: a tree of kit components and engine elements bound to one shape |
 | Param | a setting a widget or provider declares, with a type and a default |
 | Placement | a widget placed on a layout, with its cells, its output and its settings |
@@ -196,6 +197,9 @@ is safe to evaluate over data fetched from anywhere.
   - `round(x, digits)`, `min`, `max`, `clamp(x, lo, hi)`, `percent(part, whole)`.
   - `bytes(n)` (`1.2 GiB`), `duration(s)` (`3h 12m`), `ago(time)` (`5 min ago`).
   - `a ?? b`, a fallback when a value is missing.
+  - `trim(text, chars)`, to drop characters from both ends, such as the `/` Docker puts before
+    a container's name.
+  - `count(list, field, value)`, how many rows have that value, such as running containers.
 - **Some functions may later be restricted** to some places, for example kept out of
   definitions that come from a pack.
 - **Formatting** follows a colon: `{value:0.0}`, `{now:HH:mm}`. It uses the invariant culture
@@ -209,7 +213,10 @@ is safe to evaluate over data fetched from anywhere.
   registry reflects over the kit assemblies and collects the components and parameters
   widgets may use (see Security for what is excluded).
 - **A few engine elements sit beside the kit,** for what markup alone cannot do: `p:Each`
-  repeats its children for every item or row, `p:If` shows its children when a condition holds,
+  repeats its children for every item or row, `p:Group` repeats its children for every group
+  of rows that share a value (`<p:Group in="rows" by="row.project" as="group">`, with
+  `group.key`, `group.rows`, `group.count` and `group.open`), `p:If` shows its children when a
+  condition holds,
   and `p:Param` declares a setting of the widget with its type (`text`, `number`, `bool`,
   `choice`, `color` or `action`) and its default. The Admin edits each param with an editor for
   its type.
@@ -277,6 +284,8 @@ defines.
   - `open(widget)` shows another widget as a panel over the grid. The panel is bound to the same
     output, and the tapped row is in its data context as `selected`.
   - `close` closes the panel. A panel also closes on its own after a timeout set in the layout.
+  - `toggle(group.key)` opens or closes a group.
+  - A widget may set `OnClick` to a display action itself, since it changes nothing on the PC.
   - `next` and `previous` move between pages, once layouts have pages.
   - This state lives in the circuit, so a reconnect starts again from the plain grid.
 - **Timers belong to display actions only.** A widget may run a display action on a timer, such
@@ -548,16 +557,20 @@ average since boot, so the second one is used.
 </Provider>
 ```
 
-**A provider with actions.** Docker containers as a Table, with start, stop and restart. On
-Windows, Docker listens on a named pipe instead of a socket:
+**A provider with actions.** Docker containers as a Table, with start, stop and restart for a
+container and for a whole compose project. A column's `value` reworks what its path found,
+read as `it`. On Windows, Docker listens on a named pipe instead of a socket:
 
 ```xml
 <Provider name="docker">
-  <Output name="containers" shape="Table" columns="id,name,state,status" />
+  <Output name="containers" shape="Table" columns="id,name,project,state,status" />
   <Actions>
     <Action name="start" params="container" />
     <Action name="stop" params="container" destructive="true" />
     <Action name="restart" params="container" destructive="true" />
+    <Action name="start-project" params="project" />
+    <Action name="stop-project" params="project" destructive="true" />
+    <Action name="restart-project" params="project" destructive="true" />
   </Actions>
 
   <Implementation os="linux,macos" type="http" interval="5s">
@@ -566,7 +579,8 @@ Windows, Docker listens on a named pipe instead of a socket:
       <Get path="/containers/json?all=true" format="json" />
       <Rows path="$[*]">
         <Column name="id" path="$.Id" />
-        <Column name="name" path="$.Names[0]" />
+        <Column name="name" path="$.Names[0]" value="trim(it, '/')" />
+        <Column name="project" path="$.Labels['com.docker.compose.project']" />
         <Column name="state" path="$.State" />
         <Column name="status" path="$.Status" />
       </Rows>
@@ -574,6 +588,10 @@ Windows, Docker listens on a named pipe instead of a socket:
     <Run action="start" method="POST" path="/containers/{container}/start" />
     <Run action="stop" method="POST" path="/containers/{container}/stop" />
     <Run action="restart" method="POST" path="/containers/{container}/restart" />
+    <Run action="stop-project" program="docker">
+      <Arg>compose</Arg><Arg>-p</Arg><Arg>{project}</Arg><Arg>stop</Arg>
+    </Run>
+    …start-project and restart-project alike…
   </Implementation>
 
   <Implementation os="windows" type="http" interval="5s">
@@ -666,8 +684,15 @@ $font-size-base: 1.1rem;
      settings.
    - The layout file is saved and applied to the Display live.
    - Approving definitions that run commands or write actions.
-3. **The Docker provider and its widgets.** What they show and which actions they offer is
-   discussed before it is built. This step adds the `http` type, the Table shape and actions.
+3. **The Docker provider and its widgets.** This step adds the `http` type, the Table shape,
+   `p:Group` and actions. In the spirit of Docker Desktop and Portainer, kept minimal:
+   - Containers are grouped by compose project; containers without one are grouped as one.
+     Each group shows its name and how many of its containers run, such as `15 / 17`.
+   - Tapping a group opens it, listing each container with its state and status
+     (`Up 7 hours`).
+   - Each container can be started, stopped and restarted, and so can a whole project, through
+     `docker compose -p <project>`. Stop and restart are destructive.
+   - Per-container CPU and memory, and logs, come later.
 4. **Running on the PC.**
    - The server is started as a service: a systemd user service on Linux first; a Windows
      service and launchd agent later. The service's tool path is set in the settings.
