@@ -12,8 +12,11 @@ namespace Porthole.Engine.Themes;
 /// Compiles the themes in the data folder's <c>themes/</c> to CSS, each once.
 /// </summary>
 public sealed partial class ThemeCompiler {
-	// Blazorify reads its embedded Bootstrap into a process-wide cache that two threads cannot fill at once.
-	private static readonly Lock extracting = new Lock();
+	// Bootstrap's SCSS is written to a shared temporary folder once per process. Writing it again for every theme would
+	// truncate files another compile is reading, and Blazorify's resource cache cannot be filled by two threads at once.
+	private static readonly Lazy<String> Bootstrap = new Lazy<String>(() => {
+		return new ResourceFileManager(NullLogger<ResourceFileManager>.Instance).EnsureThemeOnDisk(new BootstrapOptions().Themes["bootstrap"]);
+	});
 
 	private readonly String folder;
 	private readonly ConcurrentDictionary<String, Lazy<Theme>> compiled = [];
@@ -46,7 +49,7 @@ public sealed partial class ThemeCompiler {
 		if (Path.GetFileName(name) != name || name.Contains("..", StringComparison.Ordinal) || !File.Exists(file)) {
 			return null;
 		}
-		return this.compiled.GetOrAdd(name, (key) => {
+		var theme = this.compiled.GetOrAdd(name, (key) => {
 			return new Lazy<Theme>(() => {
 				// A theme is Bootstrap's variables followed by rules of its own. The variables must come before
 				// Bootstrap to change it, and the rules after it to win, so the file is split around the import.
@@ -58,17 +61,20 @@ public sealed partial class ThemeCompiler {
 					(inVariable ? variables : rules).AppendLine(line);
 					inVariable = inVariable && !line.TrimEnd().EndsWith(';');
 				}
-				var bootstrap = default(String);
-				lock (ThemeCompiler.extracting) {
-					bootstrap = new ResourceFileManager(NullLogger<ResourceFileManager>.Instance).EnsureThemeOnDisk(new BootstrapOptions().Themes["bootstrap"]);
-				}
 				var css = new SassCompiler(NullLogger<SassCompiler>.Instance).Compile(
 					$"{variables}\n@import \"bootstrap/bootstrap\";\n{rules}",
-					new SassCompilerOptions { IncludePaths = [bootstrap] }
+					new SassCompilerOptions { IncludePaths = [ThemeCompiler.Bootstrap.Value] }
 				);
 				return new Theme(css, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(css)))[..8]);
 			});
-		}).Value;
+		});
+		try {
+			return theme.Value;
+		} catch {
+			// A failure is not kept, so a fixed file or a passing fault compiles on the next request.
+			this.compiled.TryRemove(new KeyValuePair<String, Lazy<Theme>>(name, theme));
+			throw;
+		}
 	}
 
 	[GeneratedRegex(@"^\$[\w-]+\s*:")]

@@ -49,6 +49,25 @@ public sealed class ThemeCompilerTests : IDisposable {
 	}
 
 	/// <summary>
+	/// A theme that failed to compile is compiled again the next time it is asked for, so a fixed file, or a passing
+	/// fault, does not leave the Display without its theme until a restart.
+	/// </summary>
+	[Fact]
+	public void Find_AfterAFailure_CompilesAgain() {
+		this.WriteTheme("dark", "$body-bg #101418;\n.card { border: none; }");
+		var compiler = new ThemeCompiler(this.folder);
+		Assert.ThrowsAny<Exception>(() => {
+			return compiler.Find("dark");
+		});
+		this.WriteTheme("dark", "$body-bg: #101418;\n.card { border: none; }");
+
+		var theme = compiler.Find("dark");
+
+		Assert.NotNull(theme);
+		Assert.Contains("--bs-body-bg: #101418", theme.Css);
+	}
+
+	/// <summary>
 	/// A theme that does not exist, or a name that reaches outside the themes folder, finds nothing.
 	/// </summary>
 	[Theory]
