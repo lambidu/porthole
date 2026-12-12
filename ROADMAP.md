@@ -2,7 +2,7 @@
 
 What is built and what is next. The design behind every line is in `SPEC.md`.
 
-- [ ] Porthole (Goals: 0/16, Tasks: 0/66, Done: 0%)
+- [ ] Porthole (Goals: 0/16, Tasks: 0/67, Done: 0%)
   - [ ] The repository is ready to work in
     - [ ] `main` has the first commit: spec, roadmap, editor and git settings
     - [ ] `dev` exists and work branches start from it
@@ -13,6 +13,7 @@ What is built and what is next. The design behind every line is in `SPEC.md`.
   - [ ] The PC's CPU, RAM, GPU and temperatures show on the Display
     - [ ] The solution builds: `Porthole.slnx`, shared build and package settings, a host and test projects
     - [ ] The host serves the Display and the Admin on their configured addresses, each checking `Host` and `Origin`
+    - [ ] The Display and the Admin can share one host and port under different paths
     - [ ] The definition store loads, validates and watches definition files, and keeps the last good version of each
     - [ ] Expressions evaluate paths, operators and the first functions, and reach nothing else
     - [ ] The provider host runs `file` and `command` implementations on their interval, picked by OS and required tools
