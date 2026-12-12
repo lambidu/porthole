@@ -20,24 +20,38 @@ export function arrange(grid, page) {
 			w: Number(frame.dataset.w),
 			h: Number(frame.dataset.h),
 		};
+		const others = [...grid.querySelectorAll('.admin-frame')].filter((other) => {
+			return other !== frame;
+		}).map((other) => {
+			return { x: Number(other.dataset.x), y: Number(other.dataset.y), w: Number(other.dataset.w), h: Number(other.dataset.h) };
+		});
 		let cells = { ...from };
 
 		const move = (event) => {
 			const dx = Math.round((event.clientX - start.clientX) / cellWidth);
 			const dy = Math.round((event.clientY - start.clientY) / cellHeight);
+			let next;
 			if (resizing) {
-				cells = {
+				next = {
 					...from,
 					w: Math.min(Math.max(from.w + dx, 1), columns - from.x),
 					h: Math.min(Math.max(from.h + dy, 1), rows - from.y),
 				};
 			} else {
-				cells = {
+				next = {
 					...from,
 					x: Math.min(Math.max(from.x + dx, 0), columns - from.w),
 					y: Math.min(Math.max(from.y + dy, 0), rows - from.h),
 				};
 			}
+			// The frame stays on the last cells it could take, so it stops at a neighbour instead of covering it.
+			const covers = others.some((other) => {
+				return next.x < other.x + other.w && other.x < next.x + next.w && next.y < other.y + other.h && other.y < next.y + next.h;
+			});
+			if (covers) {
+				return;
+			}
+			cells = next;
 			frame.style.gridColumn = `${cells.x + 1} / span ${cells.w}`;
 			frame.style.gridRow = `${cells.y + 1} / span ${cells.h}`;
 		};

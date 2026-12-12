@@ -30,6 +30,23 @@ public sealed class LayoutDraftTests {
 	}
 
 	/// <summary>
+	/// A move onto cells another placement covers is refused, so no widget ends up hidden under another.
+	/// </summary>
+	[Fact]
+	public void Move_OntoAnotherPlacement_IsRefused() {
+		var draft = new LayoutDraft();
+		var reported = 0;
+		draft.Changed += () => {
+			reported++;
+		};
+
+		draft.Move([LayoutDraftTests.At(0, 0), LayoutDraftTests.At(2, 0)], 0, 1, 0, 2, 1);
+
+		Assert.Null(draft.Placements);
+		Assert.Equal(0, reported);
+	}
+
+	/// <summary>
 	/// Clearing forgets the moves, so the pages draw the saved layout again.
 	/// </summary>
 	[Fact]

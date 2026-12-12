@@ -24,7 +24,7 @@ public sealed class LayoutDraft {
 	}
 
 	/// <summary>
-	/// Gives a placement new cells.
+	/// Gives a placement new cells, unless another placement covers any of them.
 	/// </summary>
 	/// <param name="placements">
 	/// The placements as they are drawn now, saved or not.
@@ -47,6 +47,12 @@ public sealed class LayoutDraft {
 	public void Move(IReadOnlyList<Placement> placements, Int32 index, Int32 x, Int32 y, Int32 w, Int32 h) {
 		ArgumentNullException.ThrowIfNull(placements);
 
+		var covered = placements.Where((other, position) => {
+			return position != index && x < other.X + other.W && other.X < x + w && y < other.Y + other.H && other.Y < y + h;
+		});
+		if (covered.Any()) {
+			return;
+		}
 		var moved = placements.ToList();
 		var placement = moved[index];
 		moved[index] = new Placement {
