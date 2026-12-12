@@ -2,11 +2,11 @@
   <p:Param name="title" type="text" default="" />
   <p:Param name="digits" type="number" default="0" />
   <BuiCard Class="h-100">
-    <BuiCardBody>
-      <BuiCardSubTitle Class="text-body-secondary">{settings.title}</BuiCardSubTitle>
-      <BuiText Class="display-5 mb-0">{round(value, settings.digits)} {unit}</BuiText>
+    <BuiCardBody Class="py-1">
+      <BuiText Class="small text-body-secondary mb-0">{settings.title}</BuiText>
+      <BuiText Class="fs-3 mb-0 lh-sm">{round(value, settings.digits)} {unit}</BuiText>
       <p:If test="max">
-        <BuiText Class="text-body-secondary mb-0">of {round(max, settings.digits)} {unit}</BuiText>
+        <BuiText Class="small text-body-secondary mb-0">of {round(max, settings.digits)} {unit}</BuiText>
       </p:If>
     </BuiCardBody>
   </BuiCard>
