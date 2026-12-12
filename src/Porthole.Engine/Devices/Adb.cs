@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
 using Porthole.Engine.Providers;
 
 namespace Porthole.Engine.Devices;
@@ -77,7 +79,46 @@ public sealed class Adb {
 		await this.Run(["-s", serial, "reverse", "tcp:5090", $"tcp:{port}"]).ConfigureAwait(false);
 	}
 
-	private async Task<String> Run(String[] arguments) {
+	/// <summary>
+	/// Every change to the devices adb sees, each time as the whole list, until adb's server goes away or tracking is
+	/// cancelled.
+	/// </summary>
+	/// <param name="cancellation">
+	/// Stops tracking and ends adb's process.
+	/// </param>
+	/// <returns>
+	/// The lists, the current one first. Devices come without a model, which adb does not send here.
+	/// </returns>
+	public async IAsyncEnumerable<IReadOnlyList<ConnectedDevice>> Track([EnumeratorCancellation] CancellationToken cancellation) {
+		using (var process = this.Start(["track-devices"])) {
+			var stream = process.StandardOutput.BaseStream;
+			var header = new Byte[4];
+			try {
+				while (true) {
+					try {
+						await stream.ReadExactlyAsync(header, cancellation).ConfigureAwait(false);
+					} catch (EndOfStreamException) {
+						yield break;
+					}
+					var body = new Byte[Convert.ToInt32(Encoding.ASCII.GetString(header), 16)];
+					await stream.ReadExactlyAsync(body, cancellation).ConfigureAwait(false);
+					yield return [.. Encoding.ASCII.GetString(body).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select((line) => {
+						return line.Split('\t');
+					}).Where((fields) => {
+						return fields.Length >= 2;
+					}).Select((fields) => {
+						return new ConnectedDevice(fields[0], fields[1], String.Empty);
+					})];
+				}
+			} finally {
+				if (!process.HasExited) {
+					process.Kill(true);
+				}
+			}
+		}
+	}
+
+	private Process Start(String[] arguments) {
 		var program = this.tools.Find("adb");
 		if (program is null) {
 			throw new InvalidOperationException("adb was not found on the tool path.");
@@ -90,10 +131,11 @@ public sealed class Adb {
 		foreach (var argument in arguments) {
 			start.ArgumentList.Add(argument);
 		}
-		using (var process = Process.Start(start)) {
-			if (process is null) {
-				throw new InvalidOperationException("adb did not start.");
-			}
+		return Process.Start(start) ?? throw new InvalidOperationException("adb did not start.");
+	}
+
+	private async Task<String> Run(String[] arguments) {
+		using (var process = this.Start(arguments)) {
 			using (var timeout = new CancellationTokenSource(Adb.Limit)) {
 				try {
 					var output = process.StandardOutput.ReadToEndAsync(timeout.Token);

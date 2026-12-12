@@ -40,6 +40,25 @@ public sealed class AdbTests : IDisposable {
 	}
 
 	/// <summary>
+	/// Tracking reads every list adb sends, each a length in hex and a line per device, until adb ends it.
+	/// </summary>
+	[Fact]
+	public async Task Track_ReadsEachListUntilAdbEnds() {
+		this.FakeAdb("""
+			printf '000fEMU0001\tdevice\n0000'
+			""");
+		var lists = new List<IReadOnlyList<ConnectedDevice>>();
+
+		await foreach (var devices in new Adb(new ToolPath([this.folder])).Track(CancellationToken.None)) {
+			lists.Add(devices);
+		}
+
+		Assert.Equal(2, lists.Count);
+		Assert.Equal([new ConnectedDevice("EMU0001", "device", "")], lists[0]);
+		Assert.Empty(lists[1]);
+	}
+
+	/// <summary>
 	/// Without adb on the tool path the bridge says so instead of failing somewhere deeper.
 	/// </summary>
 	[Fact]

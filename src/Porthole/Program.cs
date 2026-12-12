@@ -1,7 +1,11 @@
+using Porthole.Engine.Devices;
+using Porthole.Engine.Providers;
+
 namespace Porthole;
 
 /// <summary>
-/// The server's entry point: reads the settings and runs the Display and the Admin until asked to stop.
+/// The server's entry point: reads the settings and runs the Display and the Admin until asked to stop, keeping every
+/// device adb sees forwarded to the Display.
 /// </summary>
 public static class Program {
 
@@ -23,7 +27,13 @@ public static class Program {
 		var settings = configuration.GetSection("Porthole").Get<Settings>() ?? new Settings();
 
 		await using (var server = await Server.Start(settings)) {
-			await server.WaitForShutdown();
+			// Started here rather than by the server, so tests that start a server never touch a real device.
+			using (var stopping = new CancellationTokenSource()) {
+				var watching = new AdbWatcher(new Adb(ToolPath.FromEnvironment([])), settings.Display.Port).Run(stopping.Token);
+				await server.WaitForShutdown();
+				await stopping.CancelAsync();
+				await watching;
+			}
 		}
 	}
 }
