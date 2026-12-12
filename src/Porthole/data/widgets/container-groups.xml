@@ -31,26 +31,29 @@
                 <BuiButton Class="btn-ghost btn-ghost-stop list-row-action" OnClick="{settings.stopGroup}">
                   <BuiIcon Icon="stop-fill" />
                   <BuiText Class="visually-hidden">Stop all in {group.key}</BuiText>
+                  <p:Confirm>Stop all? Tap again</p:Confirm>
                 </BuiButton>
               </p:If>
               <BuiButton Class="btn-ghost list-row-menu" OnClick="{toggle(concat('menu ', group.key))}">
                 <BuiIcon Icon="three-dots-vertical" />
                 <BuiText Class="visually-hidden">More actions for {group.key}</BuiText>
               </BuiButton>
+              <p:If test="open[concat('menu ', group.key)]">
+                <BuiBox Column="true" Class="list-row-popover">
+                  <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{settings.restartGroup}">
+                    <BuiIcon Icon="arrow-clockwise" />Restart all
+                    <p:Confirm>Restart {group.key}? Tap again</p:Confirm>
+                  </BuiButton>
+                  <p:If test="count(group.rows, 'state', 'running') &gt; 0 and count(group.rows, 'state', 'running') &lt; group.count">
+                    <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{settings.stopGroup}">
+                      <BuiIcon Icon="stop-fill" />Stop all
+                      <p:Confirm>Stop {group.key}? Tap again</p:Confirm>
+                    </BuiButton>
+                  </p:If>
+                </BuiBox>
+              </p:If>
             </p:If>
           </BuiListItem>
-          <p:If test="open[concat('menu ', group.key)]">
-            <BuiListItem Class="list-row-more">
-              <BuiButton Class="btn-ghost" OnClick="{settings.restartGroup}">
-                <BuiIcon Icon="arrow-clockwise" />Restart all
-              </BuiButton>
-              <p:If test="count(group.rows, 'state', 'running') &gt; 0 and count(group.rows, 'state', 'running') &lt; group.count">
-                <BuiButton Class="btn-ghost btn-ghost-stop" OnClick="{settings.stopGroup}">
-                  <BuiIcon Icon="stop-fill" />Stop all
-                </BuiButton>
-              </p:If>
-            </BuiListItem>
-          </p:If>
           <p:If test="group.open">
             <p:Each in="group.rows" as="row">
               <BuiListItem Class="list-row is-child">
@@ -67,20 +70,22 @@
                   <BuiButton Class="btn-ghost btn-ghost-stop list-row-action" OnClick="{settings.stop}">
                     <BuiIcon Icon="stop-fill" />
                     <BuiText Class="visually-hidden">Stop {row.name}</BuiText>
+                    <p:Confirm>Stop? Tap again</p:Confirm>
                   </BuiButton>
                   <BuiButton Class="btn-ghost list-row-menu" OnClick="{toggle(concat('menu ', row.id))}">
                     <BuiIcon Icon="three-dots-vertical" />
                     <BuiText Class="visually-hidden">More actions for {row.name}</BuiText>
                   </BuiButton>
+                  <p:If test="open[concat('menu ', row.id)]">
+                    <BuiBox Column="true" Class="list-row-popover">
+                      <BuiButton Class="btn-ghost list-row-popover-item" OnClick="{settings.restart}">
+                        <BuiIcon Icon="arrow-clockwise" />Restart
+                        <p:Confirm>Restart {row.name}? Tap again</p:Confirm>
+                      </BuiButton>
+                    </BuiBox>
+                  </p:If>
                 </p:If>
               </BuiListItem>
-              <p:If test="row.state == 'running' and open[concat('menu ', row.id)]">
-                <BuiListItem Class="list-row-more is-child">
-                  <BuiButton Class="btn-ghost" OnClick="{settings.restart}">
-                    <BuiIcon Icon="arrow-clockwise" />Restart
-                  </BuiButton>
-                </BuiListItem>
-              </p:If>
             </p:Each>
           </p:If>
         </p:Group>

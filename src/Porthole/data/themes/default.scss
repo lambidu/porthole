@@ -93,12 +93,18 @@ $list-group-border-color: #1f1f1f;
   grid-column: 5;
 }
 
-// A menu opened from a row: its buttons end under the row's action column.
-.list-row-more {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.25rem 0.5rem 0.5rem;
+// A row's menu floats under its ⋮ without moving the rows below.
+.list-row-popover {
+  position: absolute;
+  top: calc(100% - 0.25rem);
+  right: 0.5rem;
+  z-index: 2;
+  min-width: 14rem;
+  padding: 0.25rem;
+  background-color: #1f1f1f;
+  border: 1px solid #2a2a2a;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.5);
 }
 
 // One quiet control for every action: no fill, no outline, a full touch target.
@@ -163,15 +169,43 @@ $list-group-border-color: #1f1f1f;
   }
 }
 
-// A destructive action waiting for its second tap; it grows leftwards over the status so the columns stay put.
+.btn-ghost.list-row-popover-item {
+  --bs-btn-color: #{$body-color};
+  justify-content: flex-start;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+
+.list-row-popover-item .bi {
+  font-size: 1rem;
+  color: $body-tertiary-color;
+}
+
+// A destructive action waiting for its second tap says so in a muted red, without a fill; inline, it grows leftwards
+// so the columns stay put.
 .btn.is-confirming {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: #{$danger};
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #{$danger};
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: #{$danger};
+  --bs-btn-color: #e08a87;
+  --bs-btn-bg: transparent;
+  --bs-btn-hover-color: #e08a87;
+  --bs-btn-hover-bg: transparent;
+  --bs-btn-active-color: #e08a87;
+  --bs-btn-active-bg: transparent;
   justify-self: end;
   white-space: nowrap;
   z-index: 1;
+}
+
+// The question covers the end of the status on its row rather than writing over it. Solid tones, as the device's
+// WebView has neither :has() nor color-mix(): each is the row's tint laid over the card.
+.list-row > .is-confirming {
+  padding-left: 1rem;
+  background-color: $card-bg;
+}
+
+.list-row.is-open > .is-confirming {
+  background-color: #222222;
+}
+
+.list-row.is-child > .is-confirming {
+  background-color: #1b1d1f;
 }
